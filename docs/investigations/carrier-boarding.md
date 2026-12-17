@@ -6,7 +6,9 @@ The host ran the matching AoC 1.0.5.2 build for about 95 minutes before a crash 
 
 At the fault, line 1874 evaluated the X coordinates of two neighboring list entries. One of those reads was through a null pointer. The crash report establishes the immediate null read. It does **not** establish which earlier mutation made the neighbor null, or whether the list was already damaged. The client's new out-of-sync dump was written in the same second. That is temporal correlation, not proof that the divergence caused the host crash.
 
-The client dump recorded physics tick and completed tick 2144052, seed 310040817, 4561 processed inputs, one queued message and no steps remaining. It contained 2225 distinct unit IDs across owners 0–4. Fourteen units were at the off-map sentinel, including several aircraft-like entries. These are leads for comparison with the host, not confirmed crash participants. The client also retained two structurally valid 0.250 checkpoints at ticks 2084562 and 2009536. The newer file was rewritten after the crash, so its bytes cannot yet be treated as the exact pre-crash client state. Compare a copy with the host checkpoint before using it for a paired replay.
+The client dump recorded physics tick and completed tick 2144052, seed 310040817, 4561 processed inputs, one queued message and no steps remaining. It contained 2225 distinct unit IDs across owners 0–4. Fourteen units were at the off-map sentinel, including several aircraft-like entries. These are leads for comparison with the host, not confirmed crash participants. The host's OOS dump also recorded tick 2144052 and seed 310040817. That agreement does not establish that all simulation state matched.
+
+The client retained two structurally valid 0.250 checkpoints at ticks 2084562 and 2009536. The newer file had been rewritten after the crash, so its identity was initially uncertain. A later read-only host inventory confirmed that its size and SHA-256 exactly match the host's pre-crash autosave. A private copy of the matching host checkpoint is therefore already on the client Mac. The older checkpoint remains a fallback.
 
 ## Source path and invariant
 
