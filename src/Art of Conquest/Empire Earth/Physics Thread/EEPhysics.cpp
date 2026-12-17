@@ -86,7 +86,7 @@
 #include "ee/EEModProperties.h"
 #include "ee/EEModData.h"   // DEVIATION (AoC as a mod): EE_DATA, for the variables a native mod reads
 
-void EETestFixtureTick();   // EETestFixture.cpp (TEST ONLY)
+void EETestFixtureTick();   // EETestFixture.cpp
 extern EE_DATA long gU531CF0;
 extern EE_DATA unsigned long gU531CF4;              // 0x531cf4 (GetOutOfSynchChecksum: the last out-of-synch checksum)
 extern UString gCampaignUser;              // 0x531cd0 (defined at the end of this unit; provisional name)
@@ -311,7 +311,7 @@ void EEPhysics::Tick()
     // simulation
     if (!(this->mTicksToProcess > 0))
         return;
-    EETestFixtureTick();   // TEST ONLY: nothing unless EE_TEST_SYNC is set (EETestFixture.cpp)
+    EETestFixtureTick();   // shared optional trace and test fixture boundary
     // port: the original stores the sum as a float and truncates it from the x87 stack, unrounded (fst; _ftol)
     double theClock = this->GetTickTime() + this->mGameClock;
     this->mGameClock = theClock;

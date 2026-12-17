@@ -2,6 +2,7 @@
 // RTSPhysics, vtable 0x442988): 0x16100f..0x161825 (the "RTSPhysics Data" key's init chain, the class in definition
 // order, the deque<long>::pop_back COMDAT the ICF kept here; EEPlayer.cpp's key chains open the next unit at
 // 0x161825). Unit flags: the exe's module set.
+#include "lle/RuntimeTrace.h"
 #include <windows.h>
 #include <deque>
 
@@ -114,6 +115,7 @@ long RTSPhysics::GetRandom(long inMinimum, long inMaximum)
 // already running (the saved running flag is read but dropped); returns the first read error
 long RTSPhysics::Load(unsigned long inMajorVersion, unsigned long inMinorVersion, FSFile& inFile)
 {
+    EE_PHASE(Load);
     long theResult;
     unsigned long theSeed;
     bool theTimerRunning;
@@ -264,6 +266,7 @@ void RTSPhysics::HandleMessage(unsigned long inMessage, void* inParameter1, void
 // Writes the random seed, timer flags, speed and tick counters; returns the first write error
 long RTSPhysics::Save(unsigned long inMajorVersion, unsigned long inMinorVersion, FSFile& outFile)
 {
+    EE_PHASE(Save);
     long theResult;
     bool theTimerRunning = this->mTimerRunning;
     bool theStopThread = this->mStopThread;

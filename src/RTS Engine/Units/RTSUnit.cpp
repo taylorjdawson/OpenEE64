@@ -1,6 +1,7 @@
 // C:\EEX\RTS Engine\Units\RTSUnit.cpp (__FILE__ 0x4ccf20). The engine-side unit (RTTI RTSUnit > UReferenceCounter,
 // vtable 0x449b10): 0x23d7c0..0x23dd54 (its four key chains to Virtual20). Unit flags: the exe's module set.
 
+#include "lle/RuntimeTrace.h"
 #include <windows.h>
 
 #include "lle/LowLevelEngine.h"
@@ -44,6 +45,7 @@ RTSUnit::~RTSUnit()
 // Takes the unit out of its player's unit list and its tile's chain and marks it invalid
 void RTSUnit::Invalidate()
 {
+    EE_LINK_TRACE(EETrace::unit(EETrace::Invalidate, this, this->mUnitID));
     ESVERIFY_AT(this->mIsValid == true, 80);
     this->RemoveFromList();
     if (this->mTileNode != NULL) {
@@ -56,6 +58,7 @@ void RTSUnit::Invalidate()
 // Frees the invalid unit's tile node
 void RTSUnit::FreeNode()
 {
+    EE_LINK_TRACE(EETrace::unit(EETrace::FreeNode, this, this->mUnitID));
     ESVERIFY_AT(this->mIsValid == false, 119);
     delete this->mTileNode;
     this->mTileNode = NULL;
@@ -105,6 +108,7 @@ void RTSUnit::Initialize(long inLinked)
 // Clears the unit's id, tile, list links, player and flags (off the map)
 void RTSUnit::Reset()
 {
+    EE_LINK_TRACE(EETrace::unit(EETrace::Reset, this, 0));
     this->mUnitID = 0xffffffff;
     this->mTileNode = NULL;
     this->mTile = NULL;
@@ -123,11 +127,14 @@ void RTSUnit::Reset()
 // Moves the unit in its player's unit list to after another unit (to the head with NULL)
 void RTSUnit::InsertAfter(RTSUnit* inUnit)
 {
+    EE_LINK_TRACE(EETrace::unit(EETrace::OwnerInsert, this, this->mUnitID));
+    EE_CHECK_LINK(this == inUnit, 256);
     this->RemoveFromList();
     if (inUnit != NULL) {
         this->mNext = inUnit->mNext;
         inUnit->mNext = this;
         if (this->mNext != NULL) {
+            EE_CHECK_LINK(this->mNext->mPrevious != inUnit, 32);
             this->mNext->mPrevious = this;
         }
     }
@@ -138,6 +145,8 @@ void RTSUnit::InsertAfter(RTSUnit* inUnit)
 // Moves the unit in a tile's unit chain to after another unit or to the front after the chain's dummy head
 void RTSUnit::Link(RTSUnit* inUnit)
 {
+    EE_LINK_TRACE(EETrace::unit(EETrace::TileLink, this, this->mUnitID));
+    EE_CHECK_LINK(this == inUnit, 128);
     this->Unlink();
     RTSDummyUnit* theHead = RTSDummyHead(inUnit);
     if (theHead != NULL) {
@@ -150,6 +159,7 @@ void RTSUnit::Link(RTSUnit* inUnit)
         inUnit->mTileNode->mNext = this;
     }
     if (this->mTileNode->mNext != NULL) {
+        EE_CHECK_LINK(this->mTileNode->mNext->mTileNode->mPrev != inUnit, 64);
         this->mTileNode->mNext->mTileNode->mPrev = this;
     }
 }
@@ -189,10 +199,13 @@ long RTSUnit::Load(unsigned long inMajorVersion, unsigned long inMinorVersion, F
 // Unlinks the unit from its player's unit list
 void RTSUnit::RemoveFromList()
 {
+    EE_LINK_TRACE(EETrace::unit(EETrace::OwnerRemove, this, this->mUnitID));
     if (this->mNext != NULL) {
+        EE_CHECK_LINK(this->mNext->mPrevious != this, 1);
         this->mNext->mPrevious = this->mPrevious;
     }
     if (this->mPrevious != NULL) {
+        EE_CHECK_LINK(this->mPrevious->mNext != this, 2);
         this->mPrevious->mNext = this->mNext;
     }
     this->mNext = NULL;
@@ -203,14 +216,18 @@ void RTSUnit::RemoveFromList()
 // Unlinks the unit from its tile's unit chain
 void RTSUnit::Unlink()
 {
+    EE_LINK_TRACE(EETrace::unit(EETrace::TileUnlink, this, this->mUnitID));
     if (this->mTileNode->mNext != NULL) {
+        EE_CHECK_LINK(this->mTileNode->mNext->mTileNode->mPrev != this, 4);
         this->mTileNode->mNext->mTileNode->mPrev = this->mTileNode->mPrev;
     }
     if (this->mTileNode->mPrev != NULL) {
         RTSDummyUnit* theHead = RTSDummyHead(this->mTileNode->mPrev);
         if (theHead != NULL) {
+            EE_CHECK_LINK(theHead->mFirst != this, 8);
             theHead->mFirst = this->mTileNode->mNext;
         } else {
+            EE_CHECK_LINK(this->mTileNode->mPrev->mTileNode->mNext != this, 16);
             this->mTileNode->mPrev->mTileNode->mNext = this->mTileNode->mNext;
         }
     }

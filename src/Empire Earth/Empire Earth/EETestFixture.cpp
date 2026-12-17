@@ -1,4 +1,4 @@
-// TEST ONLY: the in-process UI fixture of the POSIX test driver (tools/harness/posix_game.py). Port addition: the
+// Shared tick boundary for optional runtime diagnostics, plus the test-only in-process UI fixture of the POSIX test driver (tools/harness/posix_game.py). Port addition: the
 // Windows harness reaches the same engine methods through its debugger and presentation bridge
 // (tools/harness/presentation_bridge.c ui_test); on Linux and macOS there is no such debugger, so the game carries the
 // fixture itself. It does nothing unless EE_TEST_UI names a directory (the two hooks at the end of this file: unless
@@ -13,6 +13,7 @@
 //   - executes the newest line of <dir>/test.command, "<seq> click|select|check|lselect <form> <control> [<k>]",
 //     through the controls' own methods (the events go to the application's UI queue, as a player's input does),
 //     once per sequence number, only while <form> is on top; the verdict goes to stderr ("TEST UI ...").
+#include "lle/RuntimeTrace.h"
 #include <windows.h>
 #include <ctype.h>
 #include <stdarg.h>
@@ -349,6 +350,9 @@ static void EETestFixturePinnedSave()
 // out-of-synch dump (OOS <date>.log in the data root: every unit by member), which ends a recording.
 void EETestFixtureTick()
 {
+    // Both native AoC and base physics call this before the first draw of the tick.
+    EE_TRACE(if (gPhysics) EETrace::boundary(gPhysics->mNumTicksDone, &gPhysics->mRandom,
+                                            gPhysics->mRandom.GetSeed()));
     EETestFixturePinnedSave();
     static FILE* sFile = NULL;
     static bool sTried = false;

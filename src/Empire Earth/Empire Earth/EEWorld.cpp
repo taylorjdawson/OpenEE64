@@ -4,6 +4,7 @@
 // 0x13c740, the rest of the members (0x13c772..0x13cdb9) and the unit's template COMDATs up to Empire Earth.cpp's
 // chains (0x13e967). EEVoting.cpp ends at 0x137ba3. Unit flags: the exe's module set. Names are provisional unless a
 // header names them.
+#include "lle/RuntimeTrace.h"
 #include <windows.h>
 #include <stdio.h>
 #include <string.h>
@@ -1851,6 +1852,7 @@ void EEWorld::NotifyPlayersLoaded(unsigned long inMajorVersion, unsigned long in
 // Moves a unit to its place in the world's unit list, which is sorted by tile x
 void EEWorld::ResortUnit(RTSUnit* inUnit)
 {
+    EE_LINK_TRACE(EETrace::unit(EETrace::Resort, inUnit, inUnit->mUnitID));
     EEComplexUnit* theComplex = static_cast<EEUnit*>(inUnit)->mComplexUnit;
     if (theComplex == NULL)
         return;

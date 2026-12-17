@@ -1,6 +1,7 @@
 // C:\EEX\Empire Earth\Physics Thread\EEPhysics.cpp (__FILE__ 0x4c1e80). The physics thread: 0x151c28..0x15436d (the
 // "EEPhysics Data" key's init chain, the class in definition order, the inline COMDATs of other classes after their
 // first users). Unit flags: the exe's module set.
+#include "lle/RuntimeTrace.h"
 #include <windows.h>
 #include "platform/PlatFile.h"
 #include <vector>
@@ -92,7 +93,7 @@ UString gPhysicsDataKey("EEPhysics Data");
 
 // the unit's other data (provisional names): the area effects' update period (0x4422f8, a unit-local .rdata float)
 // and the physics totals (0x531cf0: Init clears it)
-void EETestFixtureTick();   // EETestFixture.cpp (TEST ONLY)
+void EETestFixtureTick();   // EETestFixture.cpp
 unsigned long EETestFixtureReplayInputs(std::deque<NEMessage*>& ioMessages, unsigned long inCount);   // EETestFixture.cpp (TEST ONLY)
 static const float kAreaEffectInterval = 2000.0f;
 long gU531CF0;
@@ -729,7 +730,7 @@ void EEPhysics::Tick()
     // simulation
     if (!(this->mTicksToProcess > 0))
         return;
-    EETestFixtureTick();   // TEST ONLY: nothing unless EE_TEST_SYNC is set (EETestFixture.cpp)
+    EETestFixtureTick();   // shared optional trace and test fixture boundary
     // port: the original stores the sum as a float and truncates it from the x87 stack, unrounded (fst; _ftol)
     double theClock = this->GetTickTime() + this->mGameClock;
     this->mGameClock = theClock;
@@ -886,6 +887,8 @@ void EEPhysics::DrainInput()
                     NEMWorldDatabaseChecksumResponse* theResponse =
                         new NEMWorldDatabaseChecksumResponse(theTick2, theChecksum);
                     theResponse->SetOriginatingSlot(gWorld.GetCurrentPlayer()->mSlot);
+                    EE_TRACE(EETrace::recorder().emit(EETrace::LocalChecksum, theTick2, theChecksum,
+                                                      theResponse->GetOriginatingSlot()));
                     if (gCommunications->IsClient())
                         gCommunications->ProcessLocalUserInput(theResponse, kSlotNone);
                     else {
@@ -909,8 +912,10 @@ void EEPhysics::DrainInput()
             NEMessage* theInput = this->mServerMessages.front();
             this->mServerMessages.pop_front();
             theInput->GetMessageLabel();
-            if (theInput->GetForSpecificSlot() == kSlotNone)
+            if (theInput->GetForSpecificSlot() == kSlotNone) {
+                EE_TRACE(EETrace::input(theInput->GetType(), theInput->GetOriginatingSlot()));
                 gU531CF0++;
+            }
             switch (theInput->GetType()) {
             case kNetMessageRemovePlayer: {
                 NEMRemovePlayer* theRemove = static_cast<NEMRemovePlayer*>(theInput);
