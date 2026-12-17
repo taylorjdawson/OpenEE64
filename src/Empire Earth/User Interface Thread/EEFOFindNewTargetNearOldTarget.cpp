@@ -70,6 +70,7 @@
 #include "ee/RTSRegionTable.h"
 #include "ee/EEInfluenceTable.h"
 #include "ee/EEPhysics.h"
+#include "platform/PlatFile.h"
 #include "ee/EEPhysicsModel.h"
 #include "ee/EEMedia.h"
 #include "ee/EEGraphicObject.h"
@@ -3211,6 +3212,19 @@ EEComplexUnit* EEFindFreeFarm(EEComplexUnit* inUnit, bool inFreeOnly, long* ioRi
     return theResult;
 }
 
+// Local diagnostic only. Limit repeated reports from a damaged list.
+static void EEReportUnitFault(const char* reason, unsigned long id)
+{
+    static thread_local unsigned int reports = 0;
+    if (reports >= 32)
+        return;
+    ++reports;
+    if (FILE* file = PlatFOpen("Stability.log", "a")) {
+        fprintf(file, "completed=%lu event=%s unit=%08lx\n", gPhysics ? gPhysics->mNumTicksDone : 0UL, reason, id);
+        fclose(file);
+    }
+}
+
 // FUNCTION: EXE 0x645bc4
 // Returns the nearest unit that attacks or gathers from the unit
 EEComplexUnit* EEGetPursuerOf(EEComplexUnit* inUnit)
@@ -3235,7 +3249,29 @@ EEComplexUnit* EEGetPursuerOf(EEComplexUnit* inUnit)
     else
         theForwardDone = false;
     theBackwardDone = theBackward == NULL;
+    // Independent Brent cycle checks for each direction. Compare addresses only for equality.
+    struct Walk {
+        EEUnit* anchor;
+        unsigned long span = 1;
+        unsigned long steps = 0;
+        bool repeated(EEUnit* current) {
+            if (current == anchor)
+                return true;
+            if (++steps == span) {
+                anchor = current;
+                span *= 2;
+                steps = 0;
+            }
+            return false;
+        }
+    };
+    Walk prevWalk{inUnit}, nextWalk{inUnit};
     while (!theForwardDone || !theBackwardDone) {
+        if ((!theForwardDone && prevWalk.repeated(theForward)) ||
+            (!theBackwardDone && nextWalk.repeated(theBackward))) {
+            EEReportUnitFault("pursuer-cycle", inUnit->mUnitID);
+            return NULL;
+        }
         if (!theForwardDone) {
             theUnit = theForward->mComplexUnit;
             if (theUnit != NULL && theUnit->mLauncherClass == NULL && theUnit->mGoalState != NULL) {
@@ -3445,7 +3481,15 @@ void EEForEachUnitOf(EEPlayer* inPlayer, EEUUUnitFunctor* inFunctor, bool inCala
 {
     if (inPlayer == NULL)
         return;
+    RTSUnit* previous = NULL;
     for (EEUnit* theUnit = inPlayer->mFirstUnit; theUnit != NULL; theUnit = static_cast<EEUnit*>(theUnit->mNext)) {
+        // In a stable doubly linked list a repeated node cannot point back to both
+        // predecessors. Stop before applying the same area effect twice. Never splice links here.
+        if (theUnit->mPrevious != previous) {
+            EEReportUnitFault("owner-link", theUnit->mUnitID);
+            break;
+        }
+        previous = theUnit;
         inFunctor->ApplyToUnit(theUnit);
         if (theUnit->mComplexUnit != NULL)
             inFunctor->Apply(theUnit->mComplexUnit);

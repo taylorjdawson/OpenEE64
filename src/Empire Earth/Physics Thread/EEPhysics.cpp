@@ -362,6 +362,17 @@ unsigned long EEPhysics::GetOutOfSynchChecksum(bool inDump, unsigned long inFlag
     if (EEModHasProperties())
         theChecksum += EEModGetPropertyChecksum();
     TMGetTime();
+    // Record existing network checksum points without advancing either random stream.
+    static unsigned long samples = 0;
+    if (samples < 16384 || inDump) {
+        ++samples;
+        if (FILE* file = PlatFOpen("Stability-sync.log", "a")) {
+            fprintf(file, "tick=%lu completed=%lu seed=%lu inputs=%ld flags=%lu sum=%lu dump=%d\n",
+                    this->mCurrentTick, this->mNumTicksDone, this->mRandom.GetSeed(),
+                    gU531CF0, inFlags, theChecksum, int(inDump));
+            fclose(file);
+        }
+    }
     gU531CF4 = theChecksum;
     return theChecksum;
 }

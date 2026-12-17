@@ -57,6 +57,7 @@
 #include "ee/EEPPatrolGroup.h"
 #include "ee/EmpireEarth.h"
 #include "ee/EEPhysics.h"
+#include "platform/PlatFile.h"
 #include "ee/EEAIRandom.h"
 #include "ee/EEDatabaseTables.h"
 #include "ee/EEWheel.h"
@@ -2424,10 +2425,35 @@ void EEComplexUnit::Kill(bool inKilled, bool inKeepResearch, bool inOther)
 
 
 
+// Local diagnostic only. Limit repeated reports from a damaged list.
+static void EEReportUnitFault(const char* reason, unsigned long id)
+{
+    static thread_local unsigned int reports = 0;
+    if (reports >= 32)
+        return;
+    ++reports;
+    if (FILE* file = PlatFOpen("Stability.log", "a")) {
+        fprintf(file, "completed=%lu event=%s unit=%08lx\n", gPhysics ? gPhysics->mNumTicksDone : 0UL, reason, id);
+        fclose(file);
+    }
+}
+
 // FUNCTION: EXE 0x5fb7fb
 // Returns the unit to the complex-unit memory pool when its last reference goes
 void EEComplexUnit::LastDereference()
 {
+    // InsertUnit owns a reference until unlink and invalidation. Recycling this slot
+    // earlier would leave the old neighbours pointing at the next occupant.
+    if (this->mIsValid && (this->mNext || this->mPrevious ||
+                           (this->mPlayer && this->mPlayer->mFirstUnit == this))) {
+        EEReportUnitFault("still-owned", this->mUnitID);
+        return;
+    }
+    // Reset clears this flag even for an unused load record with zero references.
+    if (this->mIsNodeFreed && this->mReferenceCount == 0) {
+        EEReportUnitFault("duplicate-release", this->mUnitID);
+        return;
+    }
     this->FreeNode();
     this->mReferenceCount = 0;
     EEComplexUnit::sMemoryPool.Delete(this);
