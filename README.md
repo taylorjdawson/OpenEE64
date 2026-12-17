@@ -116,6 +116,8 @@ To try the setup without packaging it, run `python installer/setup_app.py`.
 
 To play a build you made yourself, see [docs/PLAY_FROM_SOURCE.md](docs/PLAY_FROM_SOURCE.md).
 
+For the investigated Art of Conquest macOS multiplayer baseline, see [the engineering handoff](docs/AOC_MAC_MULTIPLAYER_HANDOFF.md). Local patch builds use the [release ledger](docs/LOCAL_PATCH_RELEASES.md).
+
 ---
 
 ## Credits
