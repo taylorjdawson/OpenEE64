@@ -121,6 +121,8 @@ To try the setup without packaging it, run `python installer/setup_app.py`.
 
 To play a build you made yourself, see [docs/PLAY_FROM_SOURCE.md](docs/PLAY_FROM_SOURCE.md).
 
+For the two-Mac Art of Conquest investigations, see the [multiplayer incident index](docs/investigations/README.md). The tested local patches remain on the `patches/aoc-macos-1.0.5.2` branch.
+
 ---
 
 ## Credits
