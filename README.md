@@ -118,6 +118,8 @@ To play a build you made yourself, see [docs/PLAY_FROM_SOURCE.md](docs/PLAY_FROM
 
 For the investigated Art of Conquest macOS multiplayer baseline, see [the engineering handoff](docs/AOC_MAC_MULTIPLAYER_HANDOFF.md). Local patch builds use the [release ledger](docs/LOCAL_PATCH_RELEASES.md).
 
+The [multiplayer incident index](docs/investigations/README.md) records the two-Mac evidence, reproduction targets and unresolved questions behind that handoff.
+
 ---
 
 ## Credits
