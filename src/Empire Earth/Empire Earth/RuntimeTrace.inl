@@ -8,9 +8,12 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <cstdarg>
 #include <fcntl.h>
 #include <new>
+#include <poll.h>
 #include <pthread.h>
+#include <sys/resource.h>
 #include <sys/stat.h>
 #include <time.h>
 #include <unistd.h>
@@ -26,6 +29,57 @@ struct Record {
 };
 static_assert(sizeof(Record) == 64);
 
+// A write at the process file-size limit can deliver SIGXFSZ before
+// returning an error. Check on the writer thread, never in a game hook.
+static bool fits(int fd, size_t size)
+{
+    rlimit limit;
+    if (getrlimit(RLIMIT_FSIZE, &limit) != 0)
+        return false;
+    if (limit.rlim_cur == RLIM_INFINITY)
+        return true;
+    struct stat info;
+    return !fstat(fd, &info) && size <= limit.rlim_cur && info.st_size >= 0
+        && uint64_t(info.st_size) <= limit.rlim_cur - size;
+}
+
+// A launcher's log pipe may be full or have lost its reader. Keep these
+// optional status lines short and never install a process signal handler.
+static int statusFD = -1;
+static void status(const char* format, ...) __attribute__((format(printf, 1, 2)));
+static void status(const char* format, ...)
+{
+    int fd = statusFD;
+    if (fd < 0)
+        return;
+    char message[192];
+    va_list args;
+    va_start(args, format);
+    int n = vsnprintf(message, sizeof(message), format, args);
+    va_end(args);
+    struct stat info;
+    if (n <= 0 || size_t(n) >= sizeof(message) || fstat(fd, &info))
+        return;
+    if (S_ISREG(info.st_mode)) {
+        if (fits(fd, n))
+            write(fd, message, n);
+    } else if (S_ISFIFO(info.st_mode) || S_ISSOCK(info.st_mode)) {
+        pollfd ready{fd, POLLOUT, 0};
+        if (poll(&ready, 1, 0) != 1 || ready.revents != POLLOUT)
+            return;
+        // macOS shares this flag across descriptor duplicates. Restore it
+        // immediately after this one write, preserving any inherited setting.
+        int previous = fcntl(fd, F_GETNOSIGPIPE);
+        if (previous < 0 || (!previous && fcntl(fd, F_SETNOSIGPIPE, 1) < 0))
+            return;
+        write(fd, message, n);
+        if (!previous)
+            fcntl(fd, F_SETNOSIGPIPE, 0);
+    } else if (S_ISCHR(info.st_mode)) {
+        write(fd, message, n);
+    }
+}
+
 static bool persist(int fd, Record* batch, unsigned n)
 {
     for (unsigned i = 0; i < n; ++i) {
@@ -36,7 +90,8 @@ static bool persist(int fd, Record* batch, unsigned n)
         batch[i].hash = hash;
     }
     // Never write a clean footer after a short write, even if storage recovers.
-    return write(fd, batch, n * sizeof(Record)) == ssize_t(n * sizeof(Record));
+    size_t bytes = n * sizeof(Record);
+    return fits(fd, bytes) && write(fd, batch, bytes) == ssize_t(bytes);
 }
 
 #include "RuntimeSummary.inl"
@@ -54,12 +109,21 @@ static bool configure(Record* start)
     ranges.data[4] = 31; // pre/post, broadcast metadata, engine draws, CT, persistence
     uint32_t* fields[] = {&header.data[1], &header.pt, &header.data[0], &ranges.data[0],
                           &ranges.data[1], &ranges.data[2], &ranges.data[3]};
-    const char* end = plan + strlen(plan);
-    for (unsigned i = 0; i < 7; ++i) {
-        auto parsed = std::from_chars(plan, end, *fields[i]);
-        if (parsed.ec != std::errc() || *parsed.ptr != (i == 6 ? '\0' : ':'))
-            return false;
-        plan = parsed.ptr + 1;
+    // An impossible planned PT interval keeps observations inconclusive
+    // even in readers that predate this option.
+    bool observe = !strcmp(plan, "1:observe") || !strcmp(plan, "2:observe");
+    if (observe) {
+        header.data[1] = plan[0] - '0';
+        for (unsigned i = 1; i < 7; ++i)
+            *fields[i] = UINT32_MAX;
+    } else {
+        const char* end = plan + strlen(plan);
+        for (unsigned i = 0; i < 7; ++i) {
+            auto parsed = std::from_chars(plan, end, *fields[i]);
+            if (parsed.ec != std::errc() || *parsed.ptr != (i == 6 ? '\0' : ':'))
+                return false;
+            plan = parsed.ptr + 1;
+        }
     }
     bool any = false;
     for (unsigned i = 2; i < 10; ++i, digest += 8) {
@@ -68,13 +132,15 @@ static bool configure(Record* start)
             return false;
         any |= header.data[i] != 0;
     }
+    if (observe)
+        return any;
     return any && (header.data[1] == 1 || header.data[1] == 2) && header.pt <= header.data[0]
         && header.data[0] < UINT32_MAX && ranges.data[0] <= ranges.data[1];
 }
 
 static int createFile(const char* root)
 {
-    if (*root != '/')
+    if (*root != '/' || root[strlen(root) - 1] == '/')
         return -1;
     int dir = open(root, O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC);
     if (dir < 0)
@@ -88,6 +154,13 @@ static int createFile(const char* root)
             fd = openat(dir, "capture-2.eet", flags, 0600);
     }
     close(dir);
+    // GUI launches can have closed standard streams. Never leave the
+    // private trace where unrelated stdout/stderr writes can enter it.
+    if (fd >= 0 && fd <= STDERR_FILENO) {
+        int moved = fcntl(fd, F_DUPFD_CLOEXEC, STDERR_FILENO + 1);
+        close(fd);
+        fd = moved;
+    }
     return fd;
 }
 
@@ -143,11 +216,11 @@ struct Recorder {
             unsigned available = head.load(std::memory_order_acquire) - done;
             uint64_t dropped = lost.load();
             if (dropped && !reported) {
-                fprintf(stderr, "Trace losing data, dropped=%llu\n", (unsigned long long)dropped);
+                status("Trace losing data, dropped=%llu\n", (unsigned long long)dropped);
                 reported = dropped;
             }
             if (capped && !announced) {
-                fprintf(stderr, "Trace stopped at size limit\n");
+                status("Trace stopped at size limit\n");
                 announced = true;
             }
             if (available) {
@@ -202,7 +275,7 @@ struct Recorder {
             active = false;
         if (close(self->fd) != 0)
             ok = false;
-        fprintf(stderr, "Trace %s %s=%u dropped=%llu\n", ok ? "closed" : "failed, tail unknown",
+        status("Trace %s %s=%u dropped=%llu\n", ok ? "closed" : "failed, tail unknown",
                 self->summary ? "processed" : "persisted", self->tail.load(), (unsigned long long)self->lost.load());
         return nullptr;
     }
@@ -227,6 +300,8 @@ struct Session {
         if (!root)
             return;
         int saved = errno;
+        // Keep the original log destination even if the game reuses fd 2.
+        statusFD = fcntl(STDERR_FILENO, F_DUPFD_CLOEXEC, STDERR_FILENO + 1);
         Record start[2];
         const char* mode = getenv("EE_TRACE_MODE");
         bool compact = mode && !strcmp(mode, "summary");
@@ -247,14 +322,19 @@ struct Session {
             recorder->summary = new (std::nothrow) Summary(start);
         if (recorder && (!compact || recorder->summary) && !pthread_create(&recorder->thread, nullptr, Recorder::run, recorder)) {
             active = true;
-            fprintf(stderr, "Trace active, local %s only, event capacity=%u\n",
+            if (start[0].pt == UINT32_MAX)
+                status("Trace observation only, no planned comparison\n");
+            status("Trace active, local %s only, event capacity=%u\n",
                     compact ? "summary" : "detail", compact ? SummaryLimit : Limit - 3);
         } else {
             if (fd >= 0)
                 close(fd);
             delete recorder;
             recorder = nullptr;
-            fprintf(stderr, "Trace failed to start, check plan, directory and retention limit\n");
+            status("Trace failed to start, check plan, directory and retention limit\n");
+            if (statusFD >= 0)
+                close(statusFD);
+            statusFD = -1;
         }
         errno = saved;
     }
@@ -267,6 +347,9 @@ struct Session {
             usleep(1000);
         recorder->stopping = true;
         pthread_join(recorder->thread, nullptr);
+        if (statusFD >= 0)
+            close(statusFD);
+        statusFD = -1;
         delete recorder;
         recorder = nullptr;
     }

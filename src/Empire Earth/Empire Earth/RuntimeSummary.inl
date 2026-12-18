@@ -111,6 +111,10 @@ struct Summary {
         uint32_t frame[] = {r.kind, r.pt, a, b, c};
         switch (r.kind) {
         case Batch:
+            if (!haveBatch && header.pt == UINT32_MAX) {
+                stats.pt = nextPT = r.pt;
+                nextCT = a;
+            }
             require(a == nextCT && r.pt == nextPT && !inside && !remaining && !commands
                     && requested == sampled && b <= 1);
             // Equal sample counts can hide different requested CTs or PT mappings.
@@ -212,7 +216,7 @@ struct Summary {
         CC_SHA256_Final(reinterpret_cast<unsigned char*>(seal.data + 2), &coverage);
         footer.magic = SummaryMagic;
         footer.sequence = sequence;
-        fprintf(stderr, "Trace summary blocks=%u events=%llu flags=%u\n",
+        status("Trace summary blocks=%u events=%llu flags=%u\n",
                 (sequence - 3) / 2, (unsigned long long)(footer.data[0] + (uint64_t(footer.data[1]) << 32)), flags);
         return persist(fd, &seal, 1);
     }
