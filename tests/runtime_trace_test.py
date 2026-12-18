@@ -281,16 +281,52 @@ def main(root):
                    lambda r: r[:1]+[change(r[1], 5, 22)]+r[2:],
                    lambda r: [b"torn"+r[0][4:]]+r[1:]):
         compare(edit(mutate(left)), edit(mutate(right)), 2)
-    # Resequence after deleting evidence to test semantic coverage independently.
+    # Repair sequence and totals so that only semantic coverage can detect these cuts.
+    def reseal(rows):
+        peak = min(trace.RECORD.unpack(rows[-1])[8], len(rows)-3)
+        rows[-1] = change(change(rows[-1], 4, len(rows)-3), 8, peak)
+        return edit([change(row, 0, j) for j, row in enumerate(rows)])
+
     for kind in (2, 3, 4, 5, 6, 7, 13, 14, 15, 16):
         i = next(i for i, row in enumerate(left) if trace.RECORD.unpack(row)[2] == kind)
-        cut = left[:i] + left[i+1:]
-        cut[-1] = change(cut[-1], 4, len(cut)-3)
-        compare(edit([change(row, 0, j) for j, row in enumerate(cut)]), client, 2)
+        compare(reseal(left[:i] + left[i+1:]), client, 2)
+
+    def without_checksums(rows):
+        result = []
+        for row in rows:
+            kind = trace.RECORD.unpack(row)[2]
+            if kind not in (5, 7):
+                result.append(change(row, 5, 0) if kind == 4 else row)
+        return reseal(result)
+
+    compare(without_checksums(left), without_checksums(right), 2, "absent coverage")
+
+    def without_step(rows, pt):
+        # Remove a complete batch, including its step and all inputs, on both peers.
+        begin = next(i for i, row in enumerate(rows) if trace.RECORD.unpack(row)[2:4] == (4, pt))
+        end = next(i for i, row in enumerate(rows) if trace.RECORD.unpack(row)[2:4] == (3, pt+1))
+        cut = rows[:begin] + rows[end+1:]
+        if pt == 12:
+            cut[begin:] = [change(row, 3, 12) for row in cut[begin:]]
+            cut[-1] = change(change(cut[-1], 9, 12), 10, 20)
+        return reseal(cut)
+
+    for pt in (10, 11, 12):
+        a, b = without_step(left, pt), without_step(right, pt)
+        assert {"CT coverage", "PT coverage"} <= a.errors & b.errors
+        compare(a, b, 2)
+        compare(host, b, 2, "uneven")
+    # A valid segment from a shorter plan still cannot certify the longer peer.
+    short = right[:1] + [change(right[1], 5, 20)] + right[2:]
+    short[0] = change(short[0], 4, 11)
+    shorter = without_step(short, 12)
+    assert not shorter.errors
+    compare(host, shorter, 2, "uneven")
     for kind, field, value, status, note in (
             (0, 6, 0, 2, "manifest"), (7, 5, 888, 1, "response difference"),
             (5, 5, 888, 1, "CT checksum 19"), (3, 5, 9, 1, "after_draws"),
             (2, 3, 11, 2, "Inconclusive"), (4, 4, 20, 2, "Inconclusive"),
+            (13, 3, 12, 2, "Inconclusive"), (18, 8, 4096, 2, "Inconclusive"),
             (18, 12, 1, 2, "Inconclusive")):
         i = next(i for i, row in enumerate(left) if trace.RECORD.unpack(row)[2] == kind)
         rows = left.copy()

@@ -47,7 +47,9 @@ release has passed validation.
   The local v2 offline fixtures passed normally and under ASan/UBSan and
   TSan. The decoder rejects partial coverage even with a difference.
   [Build and test evidence](LOCAL_TRACE.md#offline-reproduction) covers
-  engine `9a60716` and a separate classic A1 overlay at `afaf119`.
+  recorder `b8fd791` on engine `9a60716` and a separate A1 overlay at
+  `afaf119`. The follow-up tests reject shared missing batches and
+  individually valid traces with unequal plans.
   Active hook coverage, game timings and paired tests remain open. The first
   divergent tick remains unknown.
 

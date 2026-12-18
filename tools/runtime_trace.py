@@ -69,6 +69,9 @@ class Capture:
         if name != "footer":
             self.last_event = name
         a, b, c, d, e = data[:5]
+        # Context events take their PT under the same producer gate as After.
+        if 7 <= kind <= 17:
+            self.check(pt == self.last_pt, "stale context boundary")
         if name == "header":
             self.check(index == 0 and b in (1, 2) and pt <= a < 0xffffffff and any(data[2:]),
                        "invalid header")
@@ -80,7 +83,7 @@ class Capture:
         elif name == "footer":
             self.footer = data
             produced, lost = a + (b << 32), c + (d << 32)
-            self.check(not lost and produced == index - 2 and 0 < e <= 65536,
+            self.check(not lost and produced == index - 2 and 0 < e <= min(65536, produced),
                        "loss or invalid totals")
             self.check(pt == self.last_pt == data[5] and self.last_ct == data[6] and data[7] == 1,
                        "uncommitted tail")

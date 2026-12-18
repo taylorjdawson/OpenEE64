@@ -165,6 +165,7 @@ and 64 advances per iteration. It excludes writer shutdown and rendering.
 
 ## Results · 2026-12-18
 
+The recorder and build revision is `b8fd791` on `codex/aoc-local-diagnostics`.
 The initial clone was at `baa4885` (engine `9a60716`). Develop advanced to
 `6c10f28` with documentation changes only. Read the recovered A0
 `dbd81c9` and the #3 protocol at `adcb38f`, subsequently carried at
@@ -177,7 +178,11 @@ The initial clone was at `baa4885` (engine `9a60716`). Develop advanced to
   shared seed mismatch returned 1. V2 requires an intact start, committed
   end, matching plan and complete streams. The regression removes records
   even with sequence and totals repaired. Incomplete plus a changed seed
-  reports the observed field and exits 2.
+  reports the observed field and exits 2. A follow-up decoder check
+  rejects context events inconsistent with the most recent completion
+  and impossible queue peaks. Removing whole first, interior or last
+  batches from both sides, stripping all checksum requests and responses,
+  and pairing individually valid plans of different lengths all gave 2.
 - The v2 driver passed normally, with ASan/UBSan, with TSan and with the
   pause test. A real 32 MiB segment stopped with counted loss. Zero-byte
   and three-byte footer writes, abrupt exit and a final failed enqueue
@@ -224,7 +229,7 @@ git -C "$A1" archive afaf119 | tar -xf - -C "$scratch"
 git diff 6c10f28 HEAD -- src include tests tools > "$scratch/trace.patch"
 (
   cd "$scratch"
-  patch -p1 < trace.patch
+  patch -f -p1 < trace.patch || exit 1
   "$PY" -IB tools/fetch_posix.py --dl "$DL" sdl3 wgpu fonts
   "$PY" -IB -u tools/xbuild.py game --game ee --target macos-arm64 -j 6 --incremental
   for name in runtime_trace_test paratrooper_regression terrain_regression minimap_guard_test aoc_join_version
