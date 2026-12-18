@@ -26,7 +26,14 @@ find build -name overridable.json  # after building the host
 "$PY" -IB -c 'import sys; sys.path.insert(0,"tools"); import undname'
 ```
 
-## A0 · Private inputs required
+## A0 · Recovered baseline
+
+Use the [recovered branch and offline checks](A0.md) to reproduce the
+build without the original patch bundle. The following alternative is
+for independently reconstructing the same changes from the package.
+Never apply these patches on top of the recovered branch.
+
+### Optional reconstruction from private inputs
 
 Use a clean, separate checkout at `baa2a92a58eedec93d07980ca8daf3d4d97ef619`.
 Set `PKG` to the absolute path of the private 1.0.6 patch and test directory.
