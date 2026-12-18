@@ -2,6 +2,7 @@
 // Unit flags (docs/CALIBRATION.md "lle"): -O1 -G6 -MD -GR -DLOWLEVELENGINE_EXPORTS
 // The class's inline members are emitted by NEMessageManager.cpp (first includer); this unit opens with the ctor.
 // Members in alphabetical order, then the three thread functions (Main, Send, Xfer); vector/map COMDATs last.
+#include "lle/RuntimeTrace.h"
 #include <windows.h>
 #include <algorithm>
 
@@ -319,6 +320,7 @@ void NESynchronousServer::LogChecksumResponse(NEMWorldDatabaseChecksumResponse* 
     unsigned long theTick = inMessage->GetCommunicationsTick();
     unsigned long theChecksum = inMessage->GetWorldDatabaseChecksum();
     unsigned char theSlot = inMessage->GetOriginatingSlot();
+    EE_TRACE(EETrace::emit(EETrace::PeerChecksum, theTick, theChecksum, theSlot));
     if (theTick > 0 && theNumPlayers > 1) {
         std::map<unsigned long, std::multimap<unsigned long, unsigned char> >::iterator theTickResponses =
             this->mChecksumResponses.find(theTick);
@@ -1179,6 +1181,7 @@ unsigned long NESynchronousServer::Main(void* inServerObject)
                     theTimeout = kTSWaitInfinite;
                     theWaitState = 0;
                 } else if (TMGetTime() > theDeadline) {
+                    EE_TRACE(EETrace::emit(EETrace::WaitTimeout, theRetries + 1));
                     if (++theRetries >= theServer->mSendToAllAndWaitRetries) {
                         theServer->BootAllLaggers(theServer->mSendToAllAndWaitMessageNumber);
                         theServer->mSendInterval = theServer->mDefaultSendInterval;

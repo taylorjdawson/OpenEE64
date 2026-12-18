@@ -2,6 +2,7 @@
 // 0x13e967..0x14622a (its 49 global objects' init chains first, with the inline tables' deleting dtors between them,
 // then the functions). Unit flags: the exe's module set. Global names are provisional unless another unit already
 // bound them.
+#include "RuntimeTrace.inl"
 #include <windows.h>
 #include <vector>
 
@@ -2328,6 +2329,7 @@ int main(int argc, char** argv)
     }
     std::vector<char> theBuffer(theCommandLine.begin(), theCommandLine.end());
     theBuffer.push_back(0);
+    EE_TRACE_SESSION();
     return EERun(NULL, &theBuffer[0]);
 }
 #endif

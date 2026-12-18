@@ -1,5 +1,6 @@
 // C:\EEX\Empire Earth\Persistent\EESaveLoad.cpp (__FILE__ 0x4c1b64): saving and loading a game, 0x14c6b1..0x14e839.
 // Unit flags: the exe's module set.
+#include "lle/RuntimeTrace.h"
 #include <windows.h>
 
 #include "lle/LowLevelEngine.h"
@@ -320,6 +321,7 @@ long LoadIntoGame(FSFileSpec& inFile, bool inArg, EEGameState& ioState);  // 0x1
 // optionally resuming the graphics after; returns 9 when the file is not a valid save
 long LoadSavedGameFile(FSFileSpec& inFile, bool inArg2, bool inQuiet, bool inResumeGraphics)
 {
+    EE_TRACE(EETrace::emit(EETrace::LoadBegin));
     UString theUnused;
     long theResult;
     if (MuteForSaveLoad(true, inQuiet) == 0 && EEValidateSaveGameFile(inFile, gLoadSaveErrorMessage) == true) {
@@ -331,6 +333,7 @@ long LoadSavedGameFile(FSFileSpec& inFile, bool inArg2, bool inQuiet, bool inRes
     }
     if (inResumeGraphics)
         gGraphics->PostResume();
+    EE_TRACE(EETrace::emit(EETrace::LoadEnd, theResult));
     return theResult;
 }
 
@@ -348,11 +351,14 @@ static float sMusicVolume;
 // optionally resuming the graphics after; returns the first error
 long EELoadSavedGameFile(const UString& inFileName, bool inFlag1, bool inFlag2, UString inDirectory, bool inArg)
 {
+    EE_TRACE(EETrace::emit(EETrace::LoadBegin));
     FSFileSpec theFile;
     UString theUnused;
     long theResult = OpenSaveFile(theFile, true, inFileName, inDirectory);
-    if (theResult != kErrorOK)
+    if (theResult != kErrorOK) {
+        EE_TRACE(EETrace::emit(EETrace::LoadEnd, theResult));
         return theResult;
+    }
     if (MuteForSaveLoad(false, inFlag2) == 0 && EEValidateSaveGameFile(theFile, gLoadSaveErrorMessage) == true) {
         theResult = LoadIntoGame(theFile, inFlag1, gGameState);
         if (theResult == kErrorOK)
@@ -362,6 +368,7 @@ long EELoadSavedGameFile(const UString& inFileName, bool inFlag1, bool inFlag2, 
     }
     if (inArg)
         gUserInterface->ResumeGraphics();
+    EE_TRACE(EETrace::emit(EETrace::LoadEnd, theResult));
     return theResult;
 }
 
@@ -375,15 +382,19 @@ long EELoadSavedGameFile(const UString& inFileName, bool inFlag1, bool inFlag2, 
 EE_OVERRIDABLE(simulation)
 long SaveGame(const UString& inFileName, unsigned long inTime, bool inFlag, UString inDescription)
 {
+    EE_TRACE(EETrace::emit(EETrace::SaveBegin));
     FSFileSpec theFile;
     UString theUnused;
     unsigned long theCT = gCommunications->GetNumberOfCTsProcessedInPhysics();
     long theResult = OpenSaveFile(theFile, false, inFileName, inDescription);
-    if (theResult != kErrorOK)
+    if (theResult != kErrorOK) {
+        EE_TRACE(EETrace::emit(EETrace::SaveEnd, theResult));
         return theResult;
+    }
     MuteForSaveLoad(false, inFlag);
     theResult = SaveGameToFile(theFile, inTime);
     UnmuteAfterSaveLoad(false, inFlag);
+    EE_TRACE(EETrace::emit(EETrace::SaveEnd, theResult));
     return theResult;
 }
 

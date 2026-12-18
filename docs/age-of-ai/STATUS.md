@@ -20,7 +20,7 @@ release has passed validation.
 | [A2 · #2](https://github.com/taylorjdawson/OpenEE64/issues/2) | [Pinned inventory and checker](https://github.com/taylorjdawson/OpenEE64/blob/70ff4c986d87cafe8e4a491fb31d0f7fca6e89f9/docs/age-of-ai/INVENTORY.md) published. Generator repair is local. | Resolve the two missing override chains, adapters and simulation fallbacks. Keep the strict build check enabled. |
 | A3 · AoC behavior | Waiting on A1 and A2 | Verify module order, economy, transport, attacks and recovery after reload. |
 | [A4 · #3](https://github.com/taylorjdawson/OpenEE64/issues/3) | [Two-Mac protocol](https://github.com/taylorjdawson/OpenEE64/blob/6f5103f1f16a71d5d50e34fd45cd3ec7e93c9490/docs/age-of-ai/MULTIPLAYER.md) and [text log checker](https://github.com/taylorjdawson/OpenEE64/blob/6f5103f1f16a71d5d50e34fd45cd3ec7e93c9490/docs/age-of-ai/SYNC_PREFLIGHT.md) published. | Bind metadata at capture. Compare two independently recorded logs with the same configuration and predetermined tick bounds. |
-| [Diagnostics · #4](https://github.com/taylorjdawson/OpenEE64/issues/4) | [Trace design and limits](https://github.com/taylorjdawson/OpenEE64/blob/6f5103f1f16a71d5d50e34fd45cd3ec7e93c9490/docs/age-of-ai/DIAGNOSTICS.md) published. Recorder v2 is local. | Confirm active AoC coverage and measure frame and tick latency with recording off and on. Keep uploads disabled. |
+| [Diagnostics · #4](https://github.com/taylorjdawson/OpenEE64/issues/4) | [Trace design and limits](https://github.com/taylorjdawson/OpenEE64/blob/6f5103f1f16a71d5d50e34fd45cd3ec7e93c9490/docs/age-of-ai/DIAGNOSTICS.md) published. [Recorder v2 and offline results](LOCAL_TRACE.md) on local `codex/aoc-local-diagnostics`. | Confirm active AoC coverage and measure frame and tick latency with recording off and on. Keep uploads disabled. |
 | A5 · release | Waiting on A4 | Run the full matrix on one pinned candidate. |
 
 ## Findings that affect the next run
@@ -45,7 +45,10 @@ release has passed validation.
   samples match. The v1 recorder's 65,536 summary slots cannot span the
   [earlier 69,210-tick window](../investigations/simulation-divergence.md).
   The local v2 offline fixtures passed normally and under ASan/UBSan and
-  TSan. Fixture timing does not measure game performance. The first
+  TSan. The decoder rejects partial coverage even with a difference.
+  [Build and test evidence](LOCAL_TRACE.md#offline-reproduction) covers
+  engine `9a60716` and a separate classic A1 overlay at `afaf119`.
+  Active hook coverage, game timings and paired tests remain open. The first
   divergent tick remains unknown.
 
 ## Updating this page

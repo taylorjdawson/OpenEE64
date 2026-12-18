@@ -6,6 +6,7 @@
 // in include order (URandom, GEColor, GESurface, GETextureManager, GETexture, GEWindow, GEScreen, GERectangle,
 // GEViewport, GEVertexArray, the U2DPoint/U2DRectangle key statics, GERasterizer, GE2DVertex), then GEBitmap's own
 // code (0x1000f3a4) and the map<UString, GETexture*> / vector<GERScreenState*> COMDATs.
+#include "lle/RuntimeTrace.h"
 #include <windows.h>
 
 #include "lle/LowLevelEngineCore.h"
@@ -47,6 +48,7 @@
 // port: returns the quotient unrounded (URandom.h); the original's `(float)` cast stored nothing
 double URandom::Generate()
 {
+    EE_DRAW();
     this->mSeed = (this->mMultiplier * this->mSeed + this->mIncrement) % this->mModulus;
     return (double)this->mSeed / (double)this->mModulus;
 }
@@ -55,6 +57,7 @@ double URandom::Generate()
 // Advances the random generator one step and returns the new seed
 unsigned long URandom::NextInSeries()
 {
+    EE_DRAW();
     this->mSeed = (this->mMultiplier * this->mSeed + this->mIncrement) % this->mModulus;
     return this->mSeed;
 }

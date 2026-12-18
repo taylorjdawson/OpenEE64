@@ -1,6 +1,7 @@
 // C:\EEX\Empire Earth\Physics Thread\EEPhysics.cpp (__FILE__ 0x4c1e80). The physics thread: 0x151c28..0x15436d (the
 // "EEPhysics Data" key's init chain, the class in definition order, the inline COMDATs of other classes after their
 // first users). Unit flags: the exe's module set.
+#include "lle/RuntimeTrace.h"
 #include <windows.h>
 #include "platform/PlatFile.h"
 #include <vector>
@@ -730,6 +731,7 @@ void EEPhysics::Tick()
     // simulation
     if (!(this->mTicksToProcess > 0))
         return;
+    EE_TRACE(EETrace::boundary(EETrace::Before, this->mNumTicksDone, &this->mRandom, this->mRandom.GetSeed()));
     EETestFixtureTick();   // TEST ONLY: nothing unless EE_TEST_SYNC is set (EETestFixture.cpp)
     // port: the original stores the sum as a float and truncates it from the x87 stack, unrounded (fst; _ftol)
     double theClock = this->GetTickTime() + this->mGameClock;
@@ -790,6 +792,7 @@ void EEPhysics::Tick()
         this->mTickGapCount = 0;
     }
     this->mNumTicksDone++;
+    EE_TRACE(EETrace::boundary(EETrace::After, this->mNumTicksDone, &this->mRandom, this->mRandom.GetSeed()));
     if (this->mGameStarted) {
         this->mGameStarted = false;
         if ((gWorld.mGameOptions.mCampaignName.GetLength() > 0 && gWorld.mGameOptions.mCampaignChecksum > 0)
@@ -880,6 +883,9 @@ void EEPhysics::DrainInput()
         }
         this->mServerMessages.pop_front();
         NEMPhysicsTick* theTick = static_cast<NEMPhysicsTick*>(theMessage);
+        EE_TRACE(EETrace::emit(EETrace::Batch, gCommunications->GetNumberOfCTsProcessedInPhysics(),
+                               theTick->GetGenerateChecksum(), theTick->GetPhysicsTicksToPerform(),
+                               theTick->GetNumberOfPlayerInputs(), this->mServerMessages.size(), this->mNumTicksDone));
         if (theTick->GetGenerateChecksum() == true) {
             if (gCommunications->IsServer() == true
                 || (gCommunications->IsClient() == true && static_cast<EEClient*>(gCommunications)->mHasLeftGame == 0)) {
@@ -890,6 +896,8 @@ void EEPhysics::DrainInput()
                     NEMWorldDatabaseChecksumResponse* theResponse =
                         new NEMWorldDatabaseChecksumResponse(theTick2, theChecksum);
                     theResponse->SetOriginatingSlot(gWorld.GetCurrentPlayer()->mSlot);
+                    EE_TRACE(EETrace::emit(EETrace::LocalChecksum, theTick2, theChecksum,
+                                        theResponse->GetOriginatingSlot(), 0, 0, this->mNumTicksDone));
                     if (gCommunications->IsClient())
                         gCommunications->ProcessLocalUserInput(theResponse, kSlotNone);
                     else {
@@ -913,8 +921,13 @@ void EEPhysics::DrainInput()
             NEMessage* theInput = this->mServerMessages.front();
             this->mServerMessages.pop_front();
             theInput->GetMessageLabel();
-            if (theInput->GetForSpecificSlot() == kSlotNone)
+            if (theInput->GetForSpecificSlot() == kSlotNone) {
+                EE_TRACE(EETrace::input(theInput->GetType(), theInput->GetOriginatingSlot(), this->mNumTicksDone));
                 gU531CF0++;
+            } else {
+                // Count targeted traffic for batch completeness without recording its contents.
+                EE_TRACE(EETrace::emit(EETrace::Input, 256, 0, 0, 0, 0, this->mNumTicksDone));
+            }
             switch (theInput->GetType()) {
             case kNetMessageRemovePlayer: {
                 NEMRemovePlayer* theRemove = static_cast<NEMRemovePlayer*>(theInput);

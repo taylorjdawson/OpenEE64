@@ -3,6 +3,7 @@
 // Opens with NESynchronousClient's inline block (0x45c00..0x45d1c), the implicit copy ctor / operator= and the
 // deleting dtor. Receive writes the xfer status send in both cases that need it (VC6 cross-jumps the copies; a
 // flag-guarded single copy allocates differently).
+#include "lle/RuntimeTrace.h"
 #include <windows.h>
 
 #include "lle/LowLevelEngine.h"
@@ -91,8 +92,11 @@ NESynchronousClient::~NESynchronousClient()
 // Connects to the game server at an address on port 2 with the client's connect timeout
 long NESynchronousClient::Connect(const UString& inName, const UString& inHost, const UWideString& inAddress)
 {
-    return this->mProtocol->Connect(inName, inHost, inAddress, 2, this->mIncomingPacketAvailableEvent, this->mConnection,
-                              this->GetConnectTimeout());
+    EE_TRACE(EETrace::emit(EETrace::Connect));
+    long theResult = this->mProtocol->Connect(inName, inHost, inAddress, 2, this->mIncomingPacketAvailableEvent,
+                                             this->mConnection, this->GetConnectTimeout());
+    EE_TRACE(EETrace::emit(EETrace::ConnectResult, theResult));
+    return theResult;
 }
 
 // FUNCTION: LLE 0x10046540
@@ -108,12 +112,14 @@ long NESynchronousClient::ConnectForXfer()
 // Closes the game and file-transfer connections; returns the close result, or already-exists if not connected
 long NESynchronousClient::Disconnect()
 {
+    EE_TRACE(EETrace::emit(EETrace::Disconnect));
     long theResult = kErrorAlreadyExists;
     if (this->mConnection != NULL) {
         theResult = this->mConnection->Close();
         this->mConnection = NULL;
     }
     this->DisconnectFromXfer();
+    EE_TRACE(EETrace::emit(EETrace::DisconnectResult, theResult));
     return theResult;
 }
 
