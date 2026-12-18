@@ -16,6 +16,7 @@ from test_sync_capture import BOUNDS, command, invoke, sha, sidecar
 FIXTURE = HERE.parents[2] / 'src/Empire Earth/Empire Earth/EETestFixture.cpp'
 STUB = r'''
 #include <stdint.h>
+#define EE_SYNC_TEST(...) ((void)0)
 #include <stdio.h>
 #include <stdlib.h>
 static int saves, checks;

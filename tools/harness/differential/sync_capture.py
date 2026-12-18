@@ -1,6 +1,6 @@
 """Reserve a new classic EE_TEST_SYNC log, then bind its verified capture-close evidence.
 
-See docs/age-of-ai/SYNC_CAPTURE.md. Never launches the game or infers metadata from a log.
+See docs/age-of-ai/SYNC_CAPTURE.md and SYNC_OBSERVERS.md. Never launches the game.
 """
 import argparse
 from contextlib import contextmanager, nullcontext
@@ -17,6 +17,7 @@ import zlib
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import sync_preflight as preflight
+import sync_observer
 
 
 class Refused(Exception):
@@ -76,12 +77,14 @@ def read_plan(path):
     return data, first, last, hashlib.sha256(raw).digest()
 
 
-def reservation(log, plan_hash, fixed=False):
+def reservation(log, plan_hash, fixed=False, observe=False):
     info = log.lstat()
     require(stat.S_ISREG(info.st_mode) and info.st_nlink == 1, 'expected the reserved regular log')
     # The writer reopens the empty file in place. Do not persist paths or filesystem IDs.
     binding = (str(log.resolve()), identity(info), getattr(info, 'st_birthtime', None))
     digest = hashlib.sha256(plan_hash + repr(binding).encode('utf-8')).hexdigest().encode('ascii')
+    if observe:
+        return b'fixed-v2 ' + digest
     return b'fixed-v1 ' + digest if fixed else digest
 
 
@@ -101,13 +104,17 @@ def verify_source(path, label, expected):
     require(digest.hexdigest() == expected, f'{label} digest mismatch')
 
 
-def verify_writer(path, first, last, seed):
+def verify_writer(path, first, last, seed, observe):
     """The POSIX harness sends the test fixture's stderr to game.log."""
     complete = f'TEST sync interval complete {first}:{last}\n'.encode()
-    found = locked = pinned = False
+    found = locked = pinned = measured = False
     with stable_file(path, 'writer report') as stream:
         for line in stream:
             require(b'TEST replay late:' not in line, 'late or unbuilt replay input')
+            if b'TEST sync observer ' in line:
+                require(observe and not measured and line == b'TEST sync observer complete\n',
+                        'failed or unexpected observer')
+                measured = True
             if b'TEST lockstep ' in line:
                 require(not locked and line == b'TEST lockstep on\n', 'invalid lockstep report')
                 locked = True
@@ -118,10 +125,11 @@ def verify_writer(path, first, last, seed):
             if b'TEST sync interval ' in line:
                 require(not found and line == complete, 'ambiguous or failed writer receipt')
                 found = True
+    require(measured == observe, 'missing observer receipt')
     require(found and locked and pinned, 'missing interval, lockstep or seed receipt')
 
 
-def verify_runner(path, last):
+def verify_runner(path, last, host):
     with stable_file(path, 'runner summary') as stream:
         raw = stream.read(1048577)
     require(len(raw) <= 1048576, 'oversized runner summary')
@@ -129,6 +137,10 @@ def verify_runner(path, last):
     require(isinstance(summary, dict) and summary.get('result') == 'PASS'
             and summary.get('exercise') == 'ai-game' and isinstance(summary.get('final'), dict),
             'missing successful ai-game run')
+    if host is not None:
+        exe = summary.get('exe')
+        require(isinstance(exe, str) and Path(exe).is_absolute() and Path(exe).samefile(host),
+                'runner used a different executable')
     ticks = summary['final'].get('ticks')
     require(type(ticks) is int and ticks >= last, 'runner did not confirm final PT')
 
@@ -213,6 +225,8 @@ def capture(args):
     observed = Path(str(log) + '.observed')
     summary = log.parent / 'summary.json'
     effective = log.parent / 'effective.json'
+    execution = Path(str(log) + '.execution')
+    require(not args.observe or args.fixed, '--observe requires --fixed')
     if args.fixed:
         require(log.name == 'sync.log', 'fixed mode requires the POSIX harness sync.log path')
     require(not os.path.lexists(attempted), 'close already attempted, use a fresh capture')
@@ -224,10 +238,12 @@ def capture(args):
         if args.fixed:
             require(plan['start'] == 'fresh' and 1 <= plan['ai_players'] <= 7,
                     'fixed mode requires a fresh POSIX ai-game')
-            require(not any(os.path.lexists(p) for p in (writer, observed, summary, effective)),
+            require(not any(os.path.lexists(p) for p in (writer, observed, summary, effective, execution)),
                     'existing run artifacts')
+        if args.observe:
+            require(first == 0 and last < 100000, 'observer requires PT 0 through at most 99999')
         create(log, b'')
-        create(prepared, reservation(log, plan_hash, args.fixed))
+        create(prepared, reservation(log, plan_hash, args.fixed, args.observe))
         if args.fixed:
             print(f'{first}:{last}')  # EE_TEST_SYNC_INTERVAL for this writer process only
         else:
@@ -240,22 +256,46 @@ def capture(args):
     require(not os.path.lexists(sidecar), 'sidecar already exists')
     sources = [log, attempted, args.plan, args.manifest, args.inputs]
     if args.fixed:
-        require(args.manifest == effective, 'fixed mode requires adjacent effective.json')
-        require(all(p.is_file() for p in (writer, summary, observed, effective)),
-                'inconclusive, missing runner, writer or observer evidence')
-        sources.extend([writer, summary, observed])
+        if args.observe:
+            require(not os.path.lexists(effective) and not os.path.lexists(observed), 'existing observer outputs')
+            require(args.host and args.module and args.data_record,
+                    'observer requires --host, --module and --data-record')
+            sources.extend([execution, args.host, args.module, args.data_record])
+        else:
+            require(args.manifest == effective, 'fixed mode requires adjacent effective.json')
+            sources.append(observed)
+        sources.extend([writer, summary])
+        require(all(p.is_file() for p in sources), 'inconclusive, missing runner, writer or observer evidence')
     snapshots = {path: version(path.lstat()) for path in sources}
     require(len({v[0] for v in snapshots.values()}) == len(sources), 'evidence files must be distinct')
     data, first, last, plan_hash = read_plan(args.plan)
     with stable_file(attempted, 'reservation') as stream:
-        binding = reservation(log, plan_hash, args.fixed)
+        binding = reservation(log, plan_hash, args.fixed, args.observe)
         require(stream.read(128) == binding, 'log, plan or mode differs from reservation')
-    verify_source(args.manifest, 'manifest', data['manifest_sha256'])
     verify_source(args.inputs, 'inputs', data['inputs_sha256'])
     if args.fixed:
-        verify_writer(writer, first, last, data['seed'])
-        verify_runner(summary, last)
-        verify_effective_settings(args.manifest, data)
+        verify_writer(writer, first, last, data['seed'], args.observe)
+        verify_runner(summary, last, args.host if args.observe else None)
+    if args.observe:
+        with stable_file(args.manifest, 'independent build record') as stream:
+            artifact = stream.read(16385)
+        build = sync_observer.build_record(artifact)
+        verify_source(args.host, 'host', build['host_sha256'])
+        verify_source(args.module, 'module', build['module_sha256'])
+        verify_source(args.data_record, 'data inventory', build['data_sha256'])
+        with stable_file(execution, 'execution') as stream:
+            raw = stream.read(4 * 1024**2 + 1)
+        try:
+            actual, applied = sync_observer.decode(raw, binding, build, first, last)
+        except (ValueError, RecursionError):
+            raise Refused('inconclusive, inconsistent execution or build evidence') from None
+        require(sync_observer.sha(actual) == data['manifest_sha256'], 'loaded world differs from plan')
+        for path, content in ((effective, actual), (observed, applied)):
+            create(path, content)
+            snapshots[path] = version(path.lstat())
+    verify_source(effective if args.observe else args.manifest, 'manifest', data['manifest_sha256'])
+    if args.fixed:
+        verify_effective_settings(effective, data)
         verify_applied(observed, binding, data, first, last)
     data['log_sha256'] = log_digest(log, first, last)
     publish(sidecar, data, snapshots)
@@ -271,8 +311,14 @@ def main(argv=None):
         action.add_argument('--plan', required=True, type=Path, help='unchanged pre-run JSON plan')
         action.add_argument('--fixed', action='store_true',
                             help='require the fixed POSIX writer and independent execution evidence')
+        action.add_argument('--observe', action='store_true',
+                            help='with --fixed, require native opening observations from PT 0')
     close = actions.choices['close']
-    close.add_argument('--manifest', required=True, type=Path, help='independently resolved simulation manifest')
+    close.add_argument('--manifest', required=True, type=Path,
+                       help='independent manifest (with --observe, classic-build-v1 record)')
+    close.add_argument('--host', type=Path, help='observed run executable')
+    close.add_argument('--module', type=Path, help='staged native AoC module')
+    close.add_argument('--data-record', type=Path, help='independently verified simulation content inventory')
     close.add_argument('--inputs', required=True, type=Path, help='verified ordered command schedule')
     close.add_argument('--verified-closed', required=True, action='store_true',
                        help='confirm writer exit, successful run and verified configuration and inputs')

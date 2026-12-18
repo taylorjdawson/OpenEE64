@@ -1,6 +1,7 @@
 // C:\EEX\Empire Earth\Physics Thread\EEPhysics.cpp (__FILE__ 0x4c1e80). The physics thread: 0x151c28..0x15436d (the
 // "EEPhysics Data" key's init chain, the class in definition order, the inline COMDATs of other classes after their
 // first users). Unit flags: the exe's module set.
+#include "ee/EETestSync.h"
 #include <windows.h>
 #include "platform/PlatFile.h"
 #include <vector>
@@ -872,6 +873,7 @@ void EEPhysics::DrainInput()
             break;
         NEMessage* theMessage = this->mServerMessages.front();
         if (theMessage->GetType() != kNetMessagePhysicsTick) {
+            EE_SYNC_TEST(EETestSync::Unsupported, theMessage->GetType());
             // player inputs are consumed with their tick, so the head should always be a tick; drop a stray
             // message instead of spinning on it for ever while holding the queue lock
             this->mServerMessages.pop_front();
@@ -906,12 +908,14 @@ void EEPhysics::DrainInput()
         this->mTicksToProcess = theTick->GetPhysicsTicksToPerform();
         this->SetSpeed(1.0f / theTick->GetPhysicsTicksPerSecond());
         unsigned long theCount = theTick->GetNumberOfPlayerInputs();
+        EE_SYNC_TEST(EETestSync::Turn, theTick->GetPhysicsTicksPerSecond(), this->mTicksToProcess, theCount);
         theTick->Dereference();
         gCommunications->GetNumberOfCTsProcessedInPhysics();
         theCount = EETestFixtureReplayInputs(this->mServerMessages, theCount);   // TEST ONLY: nothing unless EE_TEST_REPLAY is set (EETestFixture.cpp)
         for (; theCount > 0; theCount--) {
             NEMessage* theInput = this->mServerMessages.front();
             this->mServerMessages.pop_front();
+            EE_SYNC_TEST(EETestSync::Dispatch, theInput->GetType(), theInput->GetOriginatingSlot(), 0, theInput);
             theInput->GetMessageLabel();
             if (theInput->GetForSpecificSlot() == kSlotNone)
                 gU531CF0++;
@@ -944,6 +948,7 @@ void EEPhysics::DrainInput()
                 break;
             }
             }
+            EE_SYNC_TEST(EETestSync::Returned, 0, 0, 0, theInput);
             theInput->Dereference();
         }
     }
@@ -1180,6 +1185,7 @@ void EEPhysics::ServeLoadSaveRequests()
 {
     this->mSaveGameLock->Enter();
     if (this->mLoadSaveRequests.size() > 0) {
+        EE_SYNC_TEST(EETestSync::Unsupported, kMessageLoadOrSaveGame);
         if (this->mTicksToProcess == 0) {
             long theResult = 0;
             for (unsigned long i = 0; i < this->mLoadSaveRequests.size(); i++) {

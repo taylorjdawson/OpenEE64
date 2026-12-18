@@ -3,6 +3,7 @@
 // ExportMessage, ExportSize, GetMessageLabel, ImportMessage, IsResponse), classes alphabetical. The import ctors
 // (`EEMxxx(unsigned char*)`) and some labels are inline in ee/EEMessage.h: their out-of-line copies follow the message
 // factory (0xba41b..0xbadd0; SYNTHETIC markers at the end). ESVERIFY_AT carries the original's __LINE__.
+#include "ee/EETestSync.h"
 #include <windows.h>
 #include <string.h>
 #include <stdlib.h>
@@ -1961,6 +1962,7 @@ bool EEMCivUpgrades::IsResponse(NEMessage* inMessage)
 // locks the choice for players other than the local one
 void EEMCivUpgradesPurchased::Execute()
 {
+    EE_SYNC_TEST(EETestSync::Unsupported, this->GetType());
     UWideString theName;
     unsigned long thePlayerIndex = this->mPlayerID;
     EEPlayer* thePlayer = gWorld.mPlayers[thePlayerIndex];
@@ -1994,6 +1996,7 @@ char* EEMCivUpgradesPurchased::GetMessageLabel() const
 // Has the server validate a player's requested civilization upgrades (EECBRequestUpgrades)
 void EEMCivUpgradesRequested::Execute()
 {
+    EE_SYNC_TEST(EETestSync::Unsupported, this->GetType());
     EECBRequestUpgrades(this->mPlayerID, this->mCivName, this->mUpgrades);
 }
 
@@ -2468,6 +2471,7 @@ void EEMEnterShiftMode::Execute()
     thePlayer->mShiftMode = true;
     if (thePlayer == gWorld.GetCurrentPlayer())
         gMouse->mShiftMode = true;
+    EE_SYNC_TEST(EETestSync::Applied, this->GetType(), this->GetOriginatingSlot(), thePlayer->mShiftMode, this);
 }
 
 // FUNCTION: EXE 0x4be0b1
@@ -2524,6 +2528,7 @@ void EEMExitShiftMode::Execute()
     thePlayer->mShiftMode = false;
     if (thePlayer == gWorld.GetCurrentPlayer())
         gMouse->mShiftMode = false;
+    EE_SYNC_TEST(EETestSync::Applied, this->GetType(), this->GetOriginatingSlot(), thePlayer->mShiftMode, this);
 }
 
 // FUNCTION: EXE 0x4be1c0
@@ -7839,6 +7844,7 @@ void EEMStartLoading::Execute()
     gGameOptions.mLock->ReadUnlock();
     EETestFixtureSeed(this->mSeed);   // TEST ONLY: nothing unless EE_TEST_SEED is set (EETestFixture.cpp)
     gPhysics->mRandom.SetSeed(this->mSeed);
+    EE_SYNC_TEST(EETestSync::Seed, (uint32_t)this->mSeed, (uint32_t)gPhysics->mRandom.GetSeed(), this->mNumHumanPlayers);
     gUserInterface->mRandomSeed = this->mSeed;
     gCommunications->SetNumHumanPlayers(this->mNumHumanPlayers);
     gCommunications->SetIsMultiplayerSession(this->mNumHumanPlayers > 1);

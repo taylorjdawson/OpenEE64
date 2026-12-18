@@ -4,6 +4,7 @@
 // passes that turn the state into the EEMap's tiles, terrain and units. 0x283b2e..0x28befc: the two key chains, the
 // class statics' chains, the members in address order, then the template COMDATs (0x288bd4..). Unit flags: the exe's
 // module set. Header: ee/EERandomMapClass.h.
+#include "ee/EETestSync.h"
 #include <windows.h>
 #include <mbstring.h>
 #include <string.h>
@@ -809,6 +810,7 @@ long EERandomMap::CreateRandomMap(EEGameOptions* inOptions, std::vector<EEPlayer
                 EERandomMap* theMap = new EERandomMap(theModule, inOptions, &inPlayers);
                 theMap->CreateRandomMap(inPlayer, theGeneratorIndex, inSeed, inMap, outLocation);
                 theConnected = EERMArePlayersConnected(theMap->mData, inMap);
+                EE_SYNC_TEST(EETestSync::Generated, theGeneratorIndex, (uint32_t)inSeed, theConnected);
                 inSeed = theMap->mData.mRandomIntegers.Generate(0, 2000000);
                 theAttempts++;
                 delete theMap;

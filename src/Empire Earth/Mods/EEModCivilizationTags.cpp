@@ -1,6 +1,7 @@
 // EEModCivilizationTags: a made civilization's tags, in its file and sent to the other players (new unit, not in the
 // original game; ee/EEModCivilizations.h).
 #include <windows.h>
+#include "ee/EETestSync.h"
 #include <string.h>
 #include <stdint.h>
 
@@ -275,6 +276,7 @@ void EEMCivilizationTags::ImportMessage(unsigned char* inPayloadPointer)
 
 void EEMCivilizationTags::Execute()
 {
+    EE_SYNC_TEST(EETestSync::Unsupported, this->GetType());
     if (!this->mIsWhole) {
         gModManager.Log("a civilization tags message for player %u dropped: not whole", (unsigned)this->mPlayer);
         return;

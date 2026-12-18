@@ -13,6 +13,7 @@
 //   - executes the newest line of <dir>/test.command, "<seq> click|select|check|lselect <form> <control> [<k>]",
 //     through the controls' own methods (the events go to the application's UI queue, as a player's input does),
 //     once per sequence number, only while <form> is on top; the verdict goes to stderr ("TEST UI ...").
+#include "ee/EETestSync.h"
 #include <windows.h>
 #include <ctype.h>
 #include <stdarg.h>
@@ -130,6 +131,7 @@
 #include "platform/PlatFile.h"
 #include "../Mods/EEModDatabase.h"
 #include "../Mods/EEModTable.h"
+#include "EETestSync.inl"
 
 namespace {
 
@@ -456,6 +458,8 @@ void EETestFixtureTick()
     int theFlush = fflush(sFile);
     if (sBounded) {
         bool theOK = theRow >= 0 && theEnd >= 0 && theFlush == 0 && !ferror(sFile);
+        if (theOK)
+            EE_SYNC_TEST(EETestSync::Frame, sNext, thePhysics->mTicksToProcess, sNext == sLast);
         if (!theOK || sNext == sLast)
             FinishSyncInterval(sFile, theOK, sFirst, sLast);
         else

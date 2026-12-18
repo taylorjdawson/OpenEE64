@@ -1,6 +1,7 @@
 // C:\EEX\Empire Earth\Data Pre-Loading Thread\EEDataPreLoading.cpp (__FILE__ 0x4bc5cc). The data pre-loading thread:
 // 0xd3ff4..0xd47a1 (ctor, ??_G, dtor, the members in definition order, then vector::push_back's COMDAT; the table
 // loader 0xd47a1 that follows is the Database unit EEAIUnitTargetingTable.cpp). Unit flags: the exe's module set.
+#include "ee/EETestSync.h"
 #include <windows.h>
 #include <vector>
 
@@ -226,6 +227,12 @@ void EEDataPreLoading::LoadGame(bool inSkipGameMedia, bool inClearWorld)
         gUserInterface->SetLoadProgress(0.6f);
         gUserInterface->SetLoadingText(IDS_POPULATING_WORLD);
         gWorld.StartGame(&gGameState, false);
+        if (EETestSync::Enabled()) {
+            gWorld.mLock->ReadLock();
+            EETestSync::Observe(EETestSync::World, (uint32_t)gGameState.mRandomSeed,
+                                gGameState.mIsLoadedGame, gGameState.mInScenarioEditor);
+            gWorld.mLock->ReadUnlock();
+        }
         // DEVIATION (AoC as a mod): a loaded game's units are the world's now: the saved property store's values of
         // the units not in it wait to be let go (ee/EEModProperties.h); nothing when no running mod declared a field
         if (EEModHasProperties() && gGameState.mIsLoadedGame)

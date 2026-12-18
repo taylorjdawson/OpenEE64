@@ -1,5 +1,6 @@
 // C:\EEX\Empire Earth\Communications\EEServer.cpp (__FILE__ 0x4bb934): the game's lock-step server, 0xca90f..0xcd4f9
 // (the WON error strings 0xcd4f9 open EEWonNet.cpp). Unit flags: the exe's module set.
+#include "ee/EETestSync.h"
 #include <windows.h>
 #include "lle/LowLevelEngine.h"
 #include "lle/NEMessage.h"
@@ -662,6 +663,7 @@ void EEServer::ProcessSystemMessage(NEMessage* inMessage)
         break;
     }
     case kNetMessageClientConnectionRequest: {
+        EE_SYNC_TEST(EETestSync::Unsupported, inMessage->GetType());
         NEMClientConnectionRequest* theRequest = static_cast<NEMClientConnectionRequest*>(inMessage);
         thePlayer.mName = theRequest->GetPlayerName();
         thePlayer.mTeam = 0;
@@ -677,6 +679,7 @@ void EEServer::ProcessSystemMessage(NEMessage* inMessage)
         break;
     }
     case kNetMessageClientDisconnectionNotification: {
+        EE_SYNC_TEST(EETestSync::Unsupported, inMessage->GetType());
         EEAction* theAction = new EEARemovePlayer(inMessage->GetOriginatingSlot(),
                                                   static_cast<NEMClientDisconnectionNotification*>(inMessage)->GetIsExiting());
         gUserInterface->PostAction(theAction);
@@ -685,6 +688,7 @@ void EEServer::ProcessSystemMessage(NEMessage* inMessage)
         break;
     }
     case kNetMessageClientReconnectionRequest:
+        EE_SYNC_TEST(EETestSync::Unsupported, inMessage->GetType());
         gWorld.GetPlayer(static_cast<NEMClientReconnectionRequest*>(inMessage)->GetPlayerNumber())->mSlot =
             inMessage->GetOriginatingSlot();
         break;
@@ -694,6 +698,7 @@ void EEServer::ProcessSystemMessage(NEMessage* inMessage)
         break;
     case kMessageLoadOrSaveGame:
     case kMessageLagStatus:
+        EE_SYNC_TEST(EETestSync::Unsupported, inMessage->GetType());
         inMessage->Execute();
         break;
     }
@@ -713,15 +718,18 @@ bool EEServer::FilterPlayerInput(NEMessage* inMessage)
         theResult = false;
         break;
     case kMessageEdictVote: {
+        EE_SYNC_TEST(EETestSync::Unsupported, inMessage->GetType());
         EEMEdictVote* theVote = static_cast<EEMEdictVote*>(inMessage);
         this->CastVote(theVote->GetOriginatingSlot(), theVote->mIsYes, theVote->mCount);
         theResult = false;
         break;
     }
     case kMessageEdictProposal:
+        EE_SYNC_TEST(EETestSync::Unsupported, inMessage->GetType());
         theResult = this->StartVote(static_cast<EEMEdictProposal*>(inMessage)->GetEdict());
         break;
     case kNetMessageClientRequestPause: {
+        EE_SYNC_TEST(EETestSync::Unsupported, inMessage->GetType());
         UIEvent* theEvent = new EEUIEMGPauseGame;
         gUserInterface->PostEvent(theEvent, NULL);
         theEvent->Dereference();
@@ -753,6 +761,7 @@ bool EEServer::FilterPlayerInput(NEMessage* inMessage)
             theResult = true;
         break;
     case kNetMessageClientConnectionRequest: {
+        EE_SYNC_TEST(EETestSync::Unsupported, inMessage->GetType());
         NEMClientConnectionRequest* theRequest = static_cast<NEMClientConnectionRequest*>(inMessage);
         thePlayer.mName = theRequest->GetPlayerName();
         thePlayer.mTeam = 0;
@@ -806,6 +815,7 @@ void EEServer::PrepareLocalInput(NEMessage* inMessage)
             this->mFastSelectionID = theID;
             static_cast<EEMessage*>(inMessage)->mFastSelectionID = theID;
             this->mIsExecutingSelection = true;
+            EE_SYNC_TEST(EETestSync::Unsupported, inMessage->GetType());
             gWorld.GetCurrentPlayer()->ExecuteSelectionMessage(inMessage);
             this->mIsExecutingSelection = false;
             this->mFastSelectionLock->Leave();
@@ -852,6 +862,14 @@ void EEServer::PlayWarningSound(long inSound)
 // player info falls through into the game options case (the WON game info follows the slots)
 void EEServer::HandleLobbyInput(NEMessage* inMessage)
 {
+    // Only startup coordination may bypass the physics queue during an observed opening.
+    if (EETestSync::Enabled()) {
+        unsigned char type = inMessage->GetType();
+        if (type != kMessageStartLoadingResponse && type != kMessagePlayerSlotInfo &&
+            type != kMessageLoadMainScreen && type != kMessageLoadMainScreenResponse &&
+            type != kNetMessageStartGame && type != kMessageUpdatePingStat)
+            EETestSync::Observe(EETestSync::Unsupported, type);
+    }
     GEColor theColor(1.0f, 1.0f, 1.0f);
     EEGameOptionsPlayer thePlayer;
     EEWonNetGameInfo theInfo;
