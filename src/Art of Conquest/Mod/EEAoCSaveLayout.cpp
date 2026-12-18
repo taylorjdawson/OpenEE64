@@ -30,7 +30,10 @@ extern "C" const EEModOverrideTable EEModOverrides;
 static bool EEAoCCarriesSaveLayout()
 {
     for (unsigned long i = 0; i < EEModOverrides.mCount; i++) {
-        if (strcmp(EEModOverrides.mOverrides[i].mName, "?Save@EEPlayer@@UEAAJKKAEAVFSFile@@@Z") == 0)
+        // The override table uses LLVM IR names (tools/override_entry.py), without Mach-O's extra underscore.
+        const char* theName = EEModOverrides.mOverrides[i].mName;
+        if (strcmp(theName, "?Save@EEPlayer@@UEAAJKKAEAVFSFile@@@Z") == 0 ||
+            strcmp(theName, "_ZN8EEPlayer4SaveEmmR6FSFile") == 0)
             return true;
     }
     return false;
