@@ -31,7 +31,9 @@ COMMON = r"""
 struct URandom {
     uint32_t mSeed=1, mMultiplier=214013, mIncrement=2531011, mModulus=0x80000000;
     double Generate();
-    unsigned long NextInSeries();
+    // Model calls from other game units. Inlining lets Clang specialize
+    // the benchmark for a known modulus and remove the division.
+    __attribute__((noinline)) unsigned long NextInSeries();
 };
 """ + rng_body("double URandom::Generate()") + "\n" + rng_body("unsigned long URandom::NextInSeries()")
 
@@ -61,21 +63,27 @@ int main() {
 
 def benchmark(root, flags, env):
     seeds = set()
-    for name in ("compiled-out", "disabled", "recording"):
-        exe = root / name
-        extra = ["-DEE_NO_RUNTIME_TRACE"] if name == "compiled-out" else []
-        subprocess.run([*flags, *extra, "-o", exe], input=BENCH, text=True, check=True)
+    for name in ("compiled-out", "disabled", "detail", "summary"):
+        exe = root / ("baseline" if name == "compiled-out" else "instrumented")
+        if not exe.exists():
+            extra = ["-DEE_NO_RUNTIME_TRACE"] if name == "compiled-out" else []
+            subprocess.run([*flags, *extra, "-o", exe], input=BENCH, text=True, check=True)
         local = env.copy()
-        if name == "recording":
-            local.update(EE_RUNTIME_TRACE=str(root), EE_TRACE_PLAN="2:0:11999:0:11999:0:0")
+        if name in ("detail", "summary"):
+            local.update(EE_RUNTIME_TRACE=str(root), EE_TRACE_PLAN="2:0:11999:0:11999:0:0",
+                         EE_TRACE_MODE=name)
         result = subprocess.check_output([exe], env=local, text=True).split()
         seeds.add(result[0])
         print(name, "ns p50/p95/p99/max", *result[1:])
-        if name != "recording":
+        if name == "detail":
+            capture = trace.read(root / "capture-1.eet")
+            assert not capture.errors and all(step["after_draws"] == 64 for step in capture.steps.values())
+        elif name == "summary":
+            capture = trace.read(root / "capture-2.eet")
+            assert not capture.errors and capture.totals()[0] == 12000 and capture.totals()[-1] == 48001
+        else:
             assert not list(root.glob("*.eet"))
     assert len(seeds) == 1
-    capture = trace.read(root / "capture-1.eet")
-    assert not capture.errors and all(step["after_draws"] == 64 for step in capture.steps.values())
 
 
 SOURCE = COMMON + r"""
