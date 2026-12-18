@@ -354,6 +354,32 @@ static void EETestFixturePinnedSave()
             (const char*)theFile);
 }
 
+// TEST ONLY: EE_TEST_SYNC_INTERVAL=first:last bounds the file, never the simulation.
+// Start at the first observed PT (no seeking past a mismatched start). Only a successful
+// close at the declared last PT emits the receipt. No receipt means incomplete coverage.
+static bool ReadSyncPT(const char*& ioText, unsigned long& outPT)
+{
+    if (*ioText < '0' || *ioText > '9')
+        return false;
+    outPT = 0;
+    do {
+        unsigned long theDigit = *ioText++ - '0';
+        if (outPT > (~0ul - theDigit) / 10)
+            return false;
+        outPT = outPT * 10 + theDigit;
+    } while (*ioText >= '0' && *ioText <= '9');
+    return true;
+}
+
+static void FinishSyncInterval(FILE*& ioFile, bool inComplete, unsigned long inFirst, unsigned long inLast)
+{
+    if (ioFile && fclose(ioFile) != 0)
+        inComplete = false;
+    ioFile = NULL;
+    fprintf(stderr, "TEST sync interval %s %lu:%lu\n", inComplete ? "complete" : "failed", inFirst, inLast);
+    fflush(stderr);
+}
+
 // Writes one line per physics tick to the file EE_TEST_SYNC names, when that is set (EEPhysics::Tick, before the
 // tick changes anything): "<ticks done> <current tick> <random seed> <units> <checksum> <continents> <inputs> <lead>".
 // <checksum> is the game's own out-of-synch checksum of all it covers (flags 0x7f: the units with their positions,
@@ -367,10 +393,24 @@ void EETestFixtureTick()
     EETestFixturePinnedSave();
     static FILE* sFile = NULL;
     static bool sTried = false;
+    static bool sBounded = false;
+    static unsigned long sFirst, sNext, sLast;
     if (!sTried) {
         sTried = true;
         const char* theName = getenv("EE_TEST_SYNC");
-        if (theName && *theName)
+        const char* theRange = getenv("EE_TEST_SYNC_INTERVAL");
+        sBounded = theRange != NULL;
+        if (sBounded) {
+            if (theName && *theName && !getenv("EE_TEST_SYNC_FLAGS") && !getenv("EE_TEST_SYNC_DUMP") &&
+                ReadSyncPT(theRange, sFirst) && *theRange == ':' && ReadSyncPT(++theRange, sLast) &&
+                !*theRange && sFirst <= sLast)
+                sFile = fopen(theName, "r+b");   // only a reserved empty log, never truncate
+            if (!sFile || fseek(sFile, 0, SEEK_END) || ftell(sFile) != 0) {
+                FinishSyncInterval(sFile, false, sFirst, sLast);
+                return;
+            }
+            sNext = sFirst;
+        } else if (theName && *theName)
             sFile = fopen(theName, "w");
         if (sFile)
             fprintf(stderr, "TEST sync log on %s\n", theName);
@@ -378,6 +418,10 @@ void EETestFixtureTick()
     if (!sFile)
         return;
     EEPhysics* thePhysics = gPhysics;
+    if (sBounded && thePhysics->mNumTicksDone != sNext) {
+        FinishSyncInterval(sFile, false, sFirst, sLast);
+        return;
+    }
     unsigned long theUnits = 0;
     for (RTSUnit* theUnit = gWorld.mUnits.mFirst; theUnit != NULL; theUnit = theUnit->mTileNode->mNext)
         theUnits++;
@@ -398,7 +442,7 @@ void EETestFixtureTick()
     uint32_t theChecksum = (uint32_t)(thePhysics->GetOutOfSynchChecksum(theDump, theFlags) - (unsigned long)gU531CF0);
     long theLead = gCommunications && gCommunications->IsServer() == true
         ? (long)(static_cast<NESynchronousServer*>(gCommunications)->GetCurrentPhysicsTick() - thePhysics->mNumTicksDone) : 0;
-    fprintf(sFile, "%lu %lu %08x %lu %08x %08x %ld %ld", (unsigned long)thePhysics->mNumTicksDone,
+    int theRow = fprintf(sFile, "%lu %lu %08x %lu %08x %08x %ld %ld", (unsigned long)thePhysics->mNumTicksDone,
             (unsigned long)thePhysics->mCurrentTick, (unsigned)(uint32_t)thePhysics->mRandom.GetSeed(), theUnits,
             (unsigned)theChecksum, (unsigned)(uint32_t)gContinentManagerChecksum, (long)gU531CF0, theLead);
     if (theFlagsText && *theFlagsText && !(theFlags & 4) && gWorld.mMap) {
@@ -408,8 +452,15 @@ void EETestFixtureTick()
             fprintf(sFile, " %08x", (unsigned)(uint32_t)gWorld.mMap->ComputeChecksum());
         } while (gWorld.mMap->mChecksumCursor != theStart && ++theWindows < 64);
     }
-    fprintf(sFile, "\n");
-    fflush(sFile);
+    int theEnd = fprintf(sFile, "\n");
+    int theFlush = fflush(sFile);
+    if (sBounded) {
+        bool theOK = theRow >= 0 && theEnd >= 0 && theFlush == 0 && !ferror(sFile);
+        if (!theOK || sNext == sLast)
+            FinishSyncInterval(sFile, theOK, sFirst, sLast);
+        else
+            ++sNext;
+    }
 }
 
 // One line of the replay's report: to stderr, and to the debugger (the Windows harness reads the game there)

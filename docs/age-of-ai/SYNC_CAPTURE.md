@@ -1,6 +1,6 @@
 # A4 handoff · Close a controlled classic capture
 
-[Capture helper](../../tools/harness/differential/sync_capture.py) · [Synthetic tests](../../tools/harness/selftest/test_sync_capture.py) · [Preflight](SYNC_PREFLIGHT.md) · [A0 source recovery](https://github.com/taylorjdawson/OpenEE64/issues/1)
+[Capture helper](../../tools/harness/differential/sync_capture.py) · [Synthetic tests](../../tools/harness/selftest/test_sync_capture.py) · [Preflight](SYNC_PREFLIGHT.md) · [A0 source recovery](https://github.com/taylorjdawson/OpenEE64/issues/1) · [Fixed interval for #5](FIXED_INTERVAL.md)
 
 Use this offline helper for a **new** default eight-column `EE_TEST_SYNC`
 run. It creates a private `classic-sync-v1` sidecar for the paired preflight.

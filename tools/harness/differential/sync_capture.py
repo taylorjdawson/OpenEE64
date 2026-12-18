@@ -76,12 +76,13 @@ def read_plan(path):
     return data, first, last, hashlib.sha256(raw).digest()
 
 
-def reservation(log, plan_hash):
+def reservation(log, plan_hash, fixed=False):
     info = log.lstat()
     require(stat.S_ISREG(info.st_mode) and info.st_nlink == 1, 'expected the reserved regular log')
     # The writer reopens the empty file in place. Do not persist paths or filesystem IDs.
     binding = (str(log.resolve()), identity(info), getattr(info, 'st_birthtime', None))
-    return hashlib.sha256(plan_hash + repr(binding).encode('utf-8')).hexdigest().encode('ascii')
+    digest = hashlib.sha256(plan_hash + repr(binding).encode('utf-8')).hexdigest().encode('ascii')
+    return b'fixed-v1 ' + digest if fixed else digest
 
 
 def create(path, data):
@@ -98,6 +99,77 @@ def verify_source(path, label, expected):
             content |= bool(chunk.strip())
         require(content or stream.tell() == 0, f'blank {label}')
     require(digest.hexdigest() == expected, f'{label} digest mismatch')
+
+
+def verify_writer(path, first, last, seed):
+    """The POSIX harness sends the test fixture's stderr to game.log."""
+    complete = f'TEST sync interval complete {first}:{last}\n'.encode()
+    found = locked = pinned = False
+    with stable_file(path, 'writer report') as stream:
+        for line in stream:
+            require(b'TEST replay late:' not in line, 'late or unbuilt replay input')
+            if b'TEST lockstep ' in line:
+                require(not locked and line == b'TEST lockstep on\n', 'invalid lockstep report')
+                locked = True
+            if b'TEST seed pin:' in line:
+                pin = re.fullmatch(rb'TEST seed pin: -?[0-9]+ -> (-?[0-9]+)\n', line)
+                require(not pinned and pin and pin[1] == str(seed).encode(), 'wrong seed pin')
+                pinned = True
+            if b'TEST sync interval ' in line:
+                require(not found and line == complete, 'ambiguous or failed writer receipt')
+                found = True
+    require(found and locked and pinned, 'missing interval, lockstep or seed receipt')
+
+
+def verify_runner(path, last):
+    with stable_file(path, 'runner summary') as stream:
+        raw = stream.read(1048577)
+    require(len(raw) <= 1048576, 'oversized runner summary')
+    summary = json.loads(raw.decode('utf-8'), object_pairs_hook=preflight.unique_keys)
+    require(isinstance(summary, dict) and summary.get('result') == 'PASS'
+            and summary.get('exercise') == 'ai-game' and isinstance(summary.get('final'), dict),
+            'missing successful ai-game run')
+    ticks = summary['final'].get('ticks')
+    require(type(ticks) is int and ticks >= last, 'runner did not confirm final PT')
+
+
+def verify_effective_settings(path, plan):
+    with stable_file(path, 'effective manifest') as stream:
+        raw = stream.read(16385)
+    require(len(raw) <= 16384, 'oversized effective manifest')
+    actual = json.loads(raw.decode('utf-8'), object_pairs_hook=preflight.unique_keys)
+    require(isinstance(actual, dict) and actual.get('schema') == 'classic-effective-v1',
+            'missing effective simulation settings')
+    settings = ('mode', 'engine_revision', 'aoc_revision', 'map', 'seed', 'pt_rate',
+                'ai_players', 'start', 'checksum_flags')
+    digests = ('build_sha256', 'data_sha256', 'settings_sha256')
+    require(actual.keys() == {'schema', *settings, *digests}, 'wrong effective manifest fields')
+    for key in settings:
+        value = actual.get(key)
+        require(type(value) is type(plan[key]) and value == plan[key], f'effective {key} mismatch')
+    for key in digests:
+        value = actual.get(key)
+        require(isinstance(value, str) and re.fullmatch(preflight.SHA256, value)
+                and value != hashlib.sha256(b'').hexdigest(), f'missing effective {key}')
+
+
+def verify_applied(path, binding, plan, first, last):
+    """Require a positive observation at every PT, even for an empty command schedule."""
+    digest = hashlib.sha256()
+    header = b'classic-applied-v1 ' + binding + b' ' + plan['manifest_sha256'].encode() + b'\n'
+    with stable_file(path, 'applied commands') as stream:
+        require(stream.readline(256) == header, 'wrong observation run or manifest')
+        for pt in range(first, last + 1):
+            frame = re.fullmatch(rb'([0-9]+) (0|[1-9][0-9]{0,9})\n', stream.readline(64))
+            require(frame and frame[1] == str(pt).encode(), 'missing or unordered PT observation')
+            for ordinal in range(int(frame[2])):
+                line = stream.readline(256)
+                command = re.fullmatch(rb'([0-9]+) (between|drain) [0-7] ([0-9]+) [0-9a-f]{64}\n', line)
+                require(command and command[1] == frame[1] and command[3] == str(ordinal).encode(),
+                        'invalid applied command or ordinal')
+                digest.update(line)
+        require(not stream.read(1), 'unexpected observations after last PT')
+    require(digest.hexdigest() == plan['inputs_sha256'], 'applied commands differ from plan')
 
 
 def log_digest(log, first, last):
@@ -137,15 +209,29 @@ def capture(args):
     sidecar = Path(str(log) + '.json')
     prepared = Path(str(log) + '.prepared')
     attempted = Path(str(log) + '.attempted')
+    writer = log.parent / 'game.log'
+    observed = Path(str(log) + '.observed')
+    summary = log.parent / 'summary.json'
+    effective = log.parent / 'effective.json'
+    if args.fixed:
+        require(log.name == 'sync.log', 'fixed mode requires the POSIX harness sync.log path')
     require(not os.path.lexists(attempted), 'close already attempted, use a fresh capture')
 
     if args.action == 'prepare':
         require(not os.path.lexists(sidecar), 'sidecar already exists')
         require(not os.path.lexists(prepared), 'capture already prepared')
-        _, _, _, plan_hash = read_plan(args.plan)
+        plan, first, last, plan_hash = read_plan(args.plan)
+        if args.fixed:
+            require(plan['start'] == 'fresh' and 1 <= plan['ai_players'] <= 7,
+                    'fixed mode requires a fresh POSIX ai-game')
+            require(not any(os.path.lexists(p) for p in (writer, observed, summary, effective)),
+                    'existing run artifacts')
         create(log, b'')
-        create(prepared, reservation(log, plan_hash))
-        print('Reserved a fresh log. Verify the run and wait for writer exit before close.')
+        create(prepared, reservation(log, plan_hash, args.fixed))
+        if args.fixed:
+            print(f'{first}:{last}')  # EE_TEST_SYNC_INTERVAL for this writer process only
+        else:
+            print('Reserved a fresh log. Verify the run and wait for writer exit before close.')
         return
 
     require(stat.S_ISREG(prepared.lstat().st_mode), 'invalid reservation')
@@ -153,13 +239,24 @@ def capture(args):
     os.link(prepared, attempted, follow_symlinks=False)
     require(not os.path.lexists(sidecar), 'sidecar already exists')
     sources = [log, attempted, args.plan, args.manifest, args.inputs]
+    if args.fixed:
+        require(args.manifest == effective, 'fixed mode requires adjacent effective.json')
+        require(all(p.is_file() for p in (writer, summary, observed, effective)),
+                'inconclusive, missing runner, writer or observer evidence')
+        sources.extend([writer, summary, observed])
     snapshots = {path: version(path.lstat()) for path in sources}
     require(len({v[0] for v in snapshots.values()}) == len(sources), 'evidence files must be distinct')
     data, first, last, plan_hash = read_plan(args.plan)
     with stable_file(attempted, 'reservation') as stream:
-        require(stream.read(65) == reservation(log, plan_hash), 'log or plan differs from reservation')
+        binding = reservation(log, plan_hash, args.fixed)
+        require(stream.read(128) == binding, 'log, plan or mode differs from reservation')
     verify_source(args.manifest, 'manifest', data['manifest_sha256'])
     verify_source(args.inputs, 'inputs', data['inputs_sha256'])
+    if args.fixed:
+        verify_writer(writer, first, last, data['seed'])
+        verify_runner(summary, last)
+        verify_effective_settings(args.manifest, data)
+        verify_applied(observed, binding, data, first, last)
     data['log_sha256'] = log_digest(log, first, last)
     publish(sidecar, data, snapshots)
     print('Created classic-sync-v1 sidecar. Paired preflight and LAN validation remain separate.')
@@ -172,6 +269,8 @@ def main(argv=None):
         action = actions.add_parser(name, allow_abbrev=False)
         action.add_argument('log', type=Path, help='fresh log path (.gz for a gzip writer)')
         action.add_argument('--plan', required=True, type=Path, help='unchanged pre-run JSON plan')
+        action.add_argument('--fixed', action='store_true',
+                            help='require the fixed POSIX writer and independent execution evidence')
     close = actions.choices['close']
     close.add_argument('--manifest', required=True, type=Path, help='independently resolved simulation manifest')
     close.add_argument('--inputs', required=True, type=Path, help='verified ordered command schedule')
