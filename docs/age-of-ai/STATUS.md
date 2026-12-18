@@ -2,59 +2,46 @@
 
 **Evidence review · 2026-12-18** · [Plan](README.md) · [Reproduction](CHECKS.md) · [Incidents](../investigations/README.md)
 
-**Next integrated check — A1 classic AI.** Verify that the upgraded native
-AoC module actually loads with the correct converted data. Run seed 106
-on Continental and Planets Small against the recovered Stability control.
-Then create a new save, verify the file exists, quit, reload and confirm
-that simulation advances. Keep one game process per Mac. Preserve original
-profiles, saves and the playable 1.0.6 installation.
-
-The linked snapshots are on fork branches. Local candidates mentioned
-below are still under development. No combined Age of AI build or two-Mac
-release has passed validation.
+**Classic AI 1.0.7 with optional local diagnostics.** Read the
+[build and test record](BUILD_107.md) before starting a run. Use one game
+per Mac and the same private package on both peers. Keep Stability 1.0.6
+and personal profiles intact. Paired LAN, long sessions and Age of AI
+remain unverified.
 
 | Task | Evidence | Next step |
 |---|---|---|
 | [A0 · #1](https://github.com/taylorjdawson/OpenEE64/issues/1) | [Source and tests](https://github.com/taylorjdawson/OpenEE64/tree/dbd81c9d4a9afb902ca04d455d0a88c069905a62) recovered. [Build report](A0.md) | Keep this classic baseline separate. Late-game takeoff and visual shoreline checks remain open. |
-| [A1 · #5](https://github.com/taylorjdawson/OpenEE64/issues/5) | Local `codex/a1-classic-control` compiled. Five focused checks passed. | Verify native activation, compare openings, save and reload, then test LAN. |
-| [A2 · #2](https://github.com/taylorjdawson/OpenEE64/issues/2) | [Pinned inventory and checker](https://github.com/taylorjdawson/OpenEE64/blob/70ff4c986d87cafe8e4a491fb31d0f7fca6e89f9/docs/age-of-ai/INVENTORY.md) published. Generator repair is local. | Resolve [the two missing chains in #6](https://github.com/taylorjdawson/OpenEE64/issues/6), adapters and simulation fallbacks. Keep the strict build check enabled. |
+| [A1 · #5](https://github.com/taylorjdawson/OpenEE64/issues/5) | [Combined source](https://github.com/taylorjdawson/OpenEE64/tree/d7593628fe92b0d88f5abd11466957158845258e) and [test record](BUILD_107.md) | Verify a new two-Mac match and a coordinated save and reload. |
+| [A2 · #2](https://github.com/taylorjdawson/OpenEE64/issues/2) | [Engine chains](https://github.com/taylorjdawson/OpenEE64/blob/f2d4f692618623cd7fe6969ea10104463d30d8cb/docs/age-of-ai/CHAINS.md) and [gather accounting](https://github.com/taylorjdawson/OpenEE64/tree/7ee247d53f4ea62ec5ba29399f912d00447056f4) published separately. | Port six UI adapters and resolve uncovered targets and fallback calls. Keep the strict gate enabled. |
 | A3 · AoC behavior | Waiting on A1 and A2 | Verify module order, economy, transport, attacks and recovery after reload. |
-| [A4 · #3](https://github.com/taylorjdawson/OpenEE64/issues/3) | [Two-Mac protocol](https://github.com/taylorjdawson/OpenEE64/blob/6f5103f1f16a71d5d50e34fd45cd3ec7e93c9490/docs/age-of-ai/MULTIPLAYER.md) and [text log checker](https://github.com/taylorjdawson/OpenEE64/blob/6f5103f1f16a71d5d50e34fd45cd3ec7e93c9490/docs/age-of-ai/SYNC_PREFLIGHT.md) published. | Use the [capture helper](https://github.com/taylorjdawson/OpenEE64/blob/528face452e86f3455ef17944ee6e9de78bef79c/docs/age-of-ai/SYNC_CAPTURE.md) with independently verified settings, commands and fixed tick bounds. |
-| [Diagnostics · #4](https://github.com/taylorjdawson/OpenEE64/issues/4) | [Trace design and limits](https://github.com/taylorjdawson/OpenEE64/blob/6f5103f1f16a71d5d50e34fd45cd3ec7e93c9490/docs/age-of-ai/DIAGNOSTICS.md) published. Recorder v2 is local. | Confirm active AoC coverage and measure frame and tick latency with recording off and on. Keep uploads disabled. |
+| [A4 · #3](https://github.com/taylorjdawson/OpenEE64/issues/3) | [Two-Mac protocol](https://github.com/taylorjdawson/OpenEE64/blob/6f5103f1f16a71d5d50e34fd45cd3ec7e93c9490/docs/age-of-ai/MULTIPLAYER.md) and [fixed trial](https://github.com/taylorjdawson/OpenEE64/blob/6bfde00df17f8ea7fa4ad3d1081b18a125909f4f/docs/age-of-ai/SYNC_OBSERVERS.md) | Independently pin content, settings, override order and builds before the PT 0–15 trial. Observer code is separate from 1.0.7. |
+| [Diagnostics · #4](https://github.com/taylorjdawson/OpenEE64/issues/4) | [Local launcher and instructions](https://github.com/taylorjdawson/OpenEE64/blob/d7593628fe92b0d88f5abd11466957158845258e/tools/macos107/Readme.txt) | Check paired coverage, long games and frame, tick and input latency with recording on and off. Keep uploads disabled. |
 | A5 · release | Waiting on A4 | Run the full matrix on one pinned candidate. |
 
 ## Coordination
 
 Issues #1–#3 are complete for their original scopes. Keep [#4](https://github.com/taylorjdawson/OpenEE64/issues/4)
 for the recorder and timing checks, [#5](https://github.com/taylorjdawson/OpenEE64/issues/5)
-for the classic candidate and controlled game tests, and [#6](https://github.com/taylorjdawson/OpenEE64/issues/6)
-for engine bindings. Work on the text capture interval and engine bindings
-can proceed offline. Coordinate the one game slot per Mac through #5.
+for paired testing. [#6](https://github.com/taylorjdawson/OpenEE64/issues/6)
+closed after both missing engine chains became available. Claim the game
+slot through #5 before launching a test.
 
 ## Findings that affect the next run
 
-- **A0 and A1.** The A0 rebuild matched the packaged opening across six
-  fields for 408 common ticks on each map. The logs ended at different
-  ticks. This comparison predates strict metadata and interval checks.
-  The A1 build selected 410 overrides. Its data conversion step was skipped.
-  The focused tests cover paratroopers, terrain, join versions, minimap
-  bounds and save layout registration. The paratrooper and terrain fixtures
-  also passed against the generated module sources. A registration check
-  cannot demonstrate a successful save.
-- **A2.** The published inventory measures unmodified `00166b3` against
-  engine `9a60716`. In a subsequent local probe all 55 translation units
-  emitted intermediate code. Matching `$next` references increased from
-  97 to 106 of 108 and the two observed cross-unit ABI conflicts cleared.
-  `EEGameOptions::GetMapDimensions` and `EECivilizationManager::ApplyUpgrade`
-  still lack the required engine marks. Seven adapters remain unbound and
-  calls to fallback implementations remain. The build stopped before linking.
-- **A4 and diagnostics.** All 17 preflight and 15 capture tests passed on
-  synthetic inputs. Missing history makes a run inconclusive even when all retained
-  samples match. The v1 recorder's 65,536 summary slots cannot span the
-  [earlier 69,210-tick window](../investigations/simulation-divergence.md).
-  The local v2 offline fixtures passed normally and under ASan/UBSan and
-  TSan. Fixture timing does not measure game performance. The first
-  divergent tick remains unknown.
+- **A0 and A1.** The Stability rebuild matched the previous package over
+  408 common ticks on both maps. Opening comparisons only cover shared
+  ticks. See [1.0.7](BUILD_107.md) for the separate candidate.
+- **A2.** The local AI probe at `ef6f39b8` and engine `7ee247d` matched
+  109 of 109 chains with zero ABI conflicts. Sanitizer fixtures covered
+  deposit and mining credits. The strict gate stopped before link with
+  six UI adapters, six uncovered targets and 579 called zero-body helpers.
+  The AI implementation is local. The fork branch contains the engine
+  entry and its tests. No A2 changes ship with the classic candidate.
+- **A4 and diagnostics.** The separate observer branch passed 50 offline
+  tests. PT 0–15 is a proposed short trial limited to supported messages.
+  Summary recording uses 1,024-step blocks. A crash may lose the unfinished
+  block. Observations without planned coverage cannot establish sync or
+  identify the first divergent tick in the [previous incident](../investigations/simulation-divergence.md).
 
 ## Updating this page
 
