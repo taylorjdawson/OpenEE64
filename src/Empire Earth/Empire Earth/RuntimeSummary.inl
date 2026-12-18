@@ -212,7 +212,7 @@ struct Summary {
         CC_SHA256_Final(reinterpret_cast<unsigned char*>(seal.data + 2), &coverage);
         footer.magic = SummaryMagic;
         footer.sequence = sequence;
-        fprintf(stderr, "Trace summary blocks=%u events=%llu flags=%u\n",
+        status("Trace summary blocks=%u events=%llu flags=%u\n",
                 (sequence - 3) / 2, (unsigned long long)(footer.data[0] + (uint64_t(footer.data[1]) << 32)), flags);
         return persist(fd, &seal, 1);
     }
