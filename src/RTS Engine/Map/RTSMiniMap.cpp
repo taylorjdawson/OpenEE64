@@ -135,10 +135,17 @@ RTSMiniMap::~RTSMiniMap()
 EE_OVERRIDABLE(presentation)
 void RTSMiniMap::Ping(const GE2DPoint& inPoint)
 {
+    if (!(inPoint.GetX() >= 0.0f && inPoint.GetY() >= 0.0f))
+        return;
     GE2DPoint theCenter(inPoint.GetX() + 0.5f, inPoint.GetY() + 0.5f);
     GE2DPoint thePoint;
     RTSMiniMapCell theCell;
     this->mMapToCell.Apply(theCenter, thePoint);
+    // A small negative projection at the edge still truncates to cell zero.
+    // Check before narrowing. An invalid projection must never index the grid.
+    if (!(thePoint.GetX() > -1.0f && thePoint.GetX() < this->mBattleFlagsWidth &&
+          thePoint.GetY() > -1.0f && thePoint.GetY() < this->mBattleFlagsHeight))
+        return;
     theCell.mX = (unsigned char)thePoint.GetX();
     theCell.mY = (unsigned char)thePoint.GetY();
     if (this->mBattleFlags[theCell.mY * this->mBattleFlagsWidth + theCell.mX] == 0)

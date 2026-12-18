@@ -197,7 +197,6 @@ void EEUCBuilding::ReleaseUnit(EEComplexUnit* inUnit)
     GEOrientation theOrientation;
     GE3DPoint thePosition(0.0f, 0.0f, 0.0f);
     GETransformation theTransformation(inUnit->mPhysicalModel.GetLocation());
-    std::deque<EEUnitGoal*>::iterator theIterator;
     long theQueue = 0;
     unsigned long theCargoID = inUnit->mExitingUnitID;
     if (UIsNone32(theCargoID))
@@ -235,24 +234,29 @@ void EEUCBuilding::ReleaseUnit(EEComplexUnit* inUnit)
     theTransformation.SetPosition(thePosition.GetX(), thePosition.GetY(), thePosition.GetZ());
     theTransformation.SetOrientationYPR(theYaw, 0.0f, 0.0f);
     EEComplexUnit* theCargo = inUnit->UnloadCargoByID(theCargoID, theTransformation);
+    if (theCargo == NULL) {
+        inUnit->SetExitingUnitID(-1);
+        return;
+    }
     theCargo->mOrientation = GEOrientation(theYaw, 0.0f, 0.0f);
     theCargo->mPlanetID = EEGetLandContinentOf(theCargo);
     bool theCarrier = (inUnit->mUnitClass->mCategory == kUnitCategoryNavalBuilding || inUnit->mUnitClass->mCategory == kUnitCategorySpaceBuilding)
         && inUnit->mUnitClass->mAirTrafficType != 0;
     EEUnitGoal* theGoal = NULL;
-    if (!theCargo->mGoalQueues[1].mGoals.empty()) {
-        theIterator = theCargo->GetQueueGoals(1).begin();
-        for (; theIterator != theCargo->GetQueueGoals(1).end(); ++theIterator) {
+    if (theCargo->mGoalQueues.size() > 1 && !theCargo->mGoalQueues[1].mGoals.empty()) {
+        for (auto theIterator = theCargo->GetQueueGoals(1).begin(); theIterator != theCargo->GetQueueGoals(1).end(); ++theIterator) {
+            if (*theIterator == NULL)
+                continue;
             EEUGAttackUnit* theAttack = dynamic_cast<EEUGAttackUnit*>(*theIterator);
             EEUnitGoal* theCopy;
-            if (theAttack != NULL) {
-                if (theAttack->Suits(theCargo) && theAttack->mTarget != NULL && theAttack->mTarget->mHitPoints > 0)
+            if (theAttack != NULL && theAttack->mTarget != NULL) {
+                if (theAttack->Suits(theCargo) && theAttack->mTarget->mHitPoints > 0)
                     theCopy = theAttack->Clone();
                 else {
                     GE2DPoint theTarget((float)theAttack->mTarget->GetTileX(), (float)theAttack->mTarget->GetTileY());
                     theCopy = new EEUGLocation(theTarget, false, true, false, 0.0f, false, false);
                 }
-            } else if ((*theIterator)->Suits(theCargo))
+            } else if (theAttack == NULL && (*theIterator)->Suits(theCargo))
                 theCopy = (*theIterator)->Clone();
             else {
                 (*theIterator)->GetGoalLocation(thePosition);
@@ -290,45 +294,48 @@ void EEUCBuilding::ReleaseUnit(EEComplexUnit* inUnit)
         }
         if (!theCargo->mIsDetachedFromAI && (theCargo->mPlayer->IsHuman() || theCargo->GetGoal() == NULL)) {
             theCargo->ClearGoalQueue(0);
-            theIterator = inUnit->mGoalQueues[theQueue].mGoals.begin();
-            for (; theIterator != inUnit->mGoalQueues[theQueue].mGoals.end(); ++theIterator) {
-                if (theQueue == 4) {
+            if ((unsigned long)theQueue < inUnit->mGoalQueues.size()) {
+                const auto& theGoals = inUnit->mGoalQueues[theQueue].mGoals;
+                for (auto theIterator = theGoals.begin(); theIterator != theGoals.end(); ++theIterator) {
                     EEUnitGoal* theRally = *theIterator;
-                    if (theRally != NULL) {
+                    if (theRally == NULL)
+                        continue;
+                    if (theQueue == 4) {
                         GE3DPoint theTarget(0.0f, 0.0f, 0.0f);
-                        bool theLast = theIterator == inUnit->mGoalQueues[4].mGoals.end() - 1;
+                        bool theLast = theIterator + 1 == theGoals.end();
                         theRally->GetGoalLocation(theTarget);
                         if (theLast && EEIsTileFree(theCargo, UMFloorUnsigned(theTarget.GetX()),
                                                   UMFloorUnsigned(theTarget.GetY())))
                             theGoal = new EEUGUnloadTransport(theCargo, (long)theTarget.GetX(), (long)theTarget.GetY(), false);
                         else
                             theGoal = new EEUGLocation(&theTarget, false, true, false, 0.0f, false, false);
-                    }
-                } else {
-                    EEUGAttackUnit* theAttack = dynamic_cast<EEUGAttackUnit*>(*theIterator);
-                    if (theAttack != NULL) {
-                        if (theAttack->Suits(theCargo) && theAttack->mTarget != NULL && theAttack->mTarget->mHitPoints > 0)
-                            theGoal = theAttack->Clone();
+                    } else {
+                        // Each rally point supplies its own orders, independent of the previous copy.
+                        EEUGAttackUnit* theAttack = dynamic_cast<EEUGAttackUnit*>(theRally);
+                        if (theAttack != NULL && theAttack->mTarget != NULL) {
+                            if (theAttack->Suits(theCargo) && theAttack->mTarget->mHitPoints > 0)
+                                theGoal = theAttack->Clone();
+                            else {
+                                GE2DPoint theTarget((float)theAttack->mTarget->GetTileX(), (float)theAttack->mTarget->GetTileY());
+                                theGoal = new EEUGLocation(theTarget, false, true, false, 0.0f, false, false);
+                            }
+                        } else if (theAttack == NULL && theRally->Suits(theCargo))
+                            theGoal = theRally->Clone();
                         else {
-                            GE2DPoint theTarget((float)theAttack->mTarget->GetTileX(), (float)theAttack->mTarget->GetTileY());
-                            theGoal = new EEUGLocation(theTarget, false, true, false, 0.0f, false, false);
+                            theRally->GetGoalLocation(thePosition);
+                            theGoal = new EEUGLocation(&thePosition, false, true, false, 0.0f, false, false);
                         }
-                    } else if (theGoal->Suits(theCargo))
-                        theGoal = (*theIterator)->Clone();
-                    else {
-                        theGoal->GetGoalLocation(thePosition);
-                        theGoal = new EEUGLocation(&thePosition, false, true, false, 0.0f, false, false);
                     }
+                    theCargo->QueueGoal(theGoal, 0);
                 }
-                theCargo->QueueGoal(theGoal, 0);
             }
         } else if (!theCargo->mPlayer->IsHuman() && theCargo->mUnitClass->mUnitType == kUnitTypeParatrooperPlane
                    && theCargo->GetGoal() != NULL) {
+            // The AI plane has its own destination. The airport need not have any rally points.
             GE3DPoint theTarget(0.0f, 0.0f, 0.0f);
-            bool theLast = theIterator == inUnit->mGoalQueues[theQueue].mGoals.end() - 1;
             theCargo->GetGoal()->GetGoalLocation(theTarget);
             EEUnitGoal* theCopy;
-            if (theLast && EEIsTileFree(theCargo, UMFloorUnsigned(theTarget.GetX()), UMFloorUnsigned(theTarget.GetY())))
+            if (EEIsTileFree(theCargo, UMFloorUnsigned(theTarget.GetX()), UMFloorUnsigned(theTarget.GetY())))
                 theCopy = new EEUGUnloadTransport(theCargo, (long)theTarget.GetX(), (long)theTarget.GetY(), false);
             else
                 theCopy = new EEUGLocation(&theTarget, false, true, false, 0.0f, false, false);

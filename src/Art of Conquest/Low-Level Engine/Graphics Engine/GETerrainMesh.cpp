@@ -360,6 +360,9 @@ unsigned long GETerrainMesh::GetTilePasses(long inX, long inY, GETMTilePass (&ou
     }
     if (this->mSpaceTileCount != 0 && this->GetIsSpaceTile(inX, inY))
         return 0;
+    // Keep the tile's own texture if its space shoreline has no usable ground layer.
+    GETexture* theShoreGround = this->mSpaceTileCount != 0 && this->mSpaceCliffTextures.size() > 12
+        ? this->mSpaceCliffTextures[12] : NULL;
     GETMTileLayer theLayers[4] = { false };
     long theBest = -1;
     long theLayer;
@@ -368,7 +371,7 @@ unsigned long GETerrainMesh::GetTilePasses(long inX, long inY, GETMTilePass (&ou
         if (this->GetIsValidTile(inX + sCornerTiles[theLayer][0], inY + sCornerTiles[theLayer][1])) {
             theLayers[theLayer].mTextureSetID =
                 this->GetTile(inX + sCornerTiles[theLayer][0], inY + sCornerTiles[theLayer][1])->mTextureSetID;
-            if (this->mSpaceTileCount != 0) {
+            if (theShoreGround != NULL) {
                 for (k = 0; k < 3; k++) {
                     if (UIsNone32(theLayers[theLayer].mTextureSetID))
                         break;
@@ -377,7 +380,7 @@ unsigned long GETerrainMesh::GetTilePasses(long inX, long inY, GETMTilePass (&ou
                         (this->GetTile(inX + sCornerNeighbours[theLayer][k][0], inY + sCornerNeighbours[theLayer][k][1])
                              ->mWaterInfo & kWaterInfoShorelineMask) != 0) {
                         theLayers[theLayer].mTextureSetID = (unsigned long)-1;
-                        theLayers[theLayer].mTexture = this->mSpaceCliffTextures[12];
+                        theLayers[theLayer].mTexture = theShoreGround;
                     }
                 }
             }
@@ -899,7 +902,7 @@ void GETerrainMesh::UpdateVisibleTerrain(const GETransformation& inCamera, GEVie
                 theQuad.mAlpha[3] = -1.0f;
                 this->AddTilePolys(theX, theY, theQuad, thePolygon, 0);
                 theWaterInfo = this->GetTile(theX, theY)->mWaterInfo;
-                if ((theWaterInfo & kWaterInfoShorelineMask) != 0) {
+                if ((theWaterInfo & kWaterInfoShorelineMask) != 0 && this->mSpaceCliffTextures.size() >= 13) {
                     theCode = (theWaterInfo >> 1) & 0xf;
                     for (k = 0; k < 4; k++) {
                         theQuad.mUV[k].SetU(sShorelines[theCode].mUV[k][0]);

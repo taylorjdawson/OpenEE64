@@ -54,6 +54,7 @@ extern EE_DATA std::vector<RTSMapTileRun> gGridRuns; // the map's grid runs of t
 // the sky's per-frame updates
 void UpdateCloudLayer();
 void UpdateSkyColors();
+void EEPrepareSpaceCliffTextures(GETerrainMesh& inMesh);
 
 extern EE_DATA unsigned long& gTexturePixelDepth;    // 0x5308b4
 extern EE_DATA unsigned long& gTextureMipLevelsToDrop; // 0x530894 (provisional name)
@@ -315,6 +316,7 @@ void EEROTerrain::RenderScene()
     gU4E8F08.SetDepthRange(1.0f, 1.0f);
     gRasterizer->SetViewport(gU4E8F08, theScreen);
     if (gWorld.mMap->mTerrainMesh.GetIsSpaceMap()) {
+        EEPrepareSpaceCliffTextures(gWorld.mMap->mTerrainMesh);
         gRasterizer->DrawSky(sOuterStarModel, theScreen, 1.0f, false);
         if (gDrawClouds) {
             gRasterizer->SetBlending(kBlendSrcAlpha, kBlendInvSrcAlpha, theScreen);
