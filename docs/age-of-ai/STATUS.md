@@ -16,7 +16,7 @@ tests. Keep existing matches on their matching builds.
 |---|---|---|---|
 | [A0 · #1](https://github.com/taylorjdawson/OpenEE64/issues/1) | Ready | — | Reconstruct 1.0.6 and publish the reviewed source and fixture revisions on the fork. Repeat the focused checks. |
 | A1 | Waiting on A0 | — | Rebuild the newer engine with AoC and classic AI. Check the minimap, save round trip and paired control. |
-| [A2 · #2](https://github.com/taylorjdawson/OpenEE64/issues/2) | Ready for inventory | — | List required arm64 symbols and unresolved calls now. Build and test the optional module against A1. |
+| [A2 · #2](https://github.com/taylorjdawson/OpenEE64/issues/2) | [Inventory complete](INVENTORY.md) · binding check fails | — | Repair generator selection, ABI and simulation gaps. Build and test the optional module against A1. |
 | A3 | Waiting on A1–A2 | — | Prove actual AoC behavior, module ordering and continued play after reload. |
 | [A4 · #3](https://github.com/taylorjdawson/OpenEE64/issues/3) | Ready for test design | — | Define compatibility fields and state comparison now. Verify join, replay and persistence on A3. |
 | A5 | Waiting on A4 | — | Run the release matrix on one candidate and link the results before a release decision. |
@@ -46,6 +46,14 @@ separate and compare its findings against A1 and A4.
 - **A1–A2 · Source assessment.** Fork `develop` reviewed at `66e35cb` with engine
   `9a60716`. Patch dry runs and generator inspection found the issues in the
   [plan](README.md). No combined build or paired Age of AI result yet.
+- **A2 · 2026-12-18 · [arm64 inventory](INVENTORY.md).** Branch
+  `codex/a2-arm64-inventory`, engine `9a60716`, AI `00166b3`, no AoC.
+  `inventory.py --prepare` linked the export probe. Normal and `--check`
+  runs produced identical reports. The latter exited 1 as expected.
+  Diagnostic IR matched 106 definitions but only 97 of 108 chain references.
+  Two cross-unit ABI conflicts and direct AI calls to 29 zero-body functions
+  and 14 failed installers require review. Fix target selection and the
+  unresolved calls before integration. No module link, launch or LAN test.
 
 ## Updating this page
 
