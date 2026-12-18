@@ -2964,7 +2964,7 @@ void EEDepositLoad(EEComplexUnit* inUnit, EEComplexUnit* inContainer)
         theAmount = UMFloatToLong((theBonus + 1.0f) * theAmount);
         ::gWorld.mEffectManager->CreateUnitEffect(inUnit, EEGraphicEffect::Get(kGraphicEffectDisbandUnitEmitter), &theHandle, 1, 0, 0);
     }
-    inContainer->mPlayer->AddResource(inUnit->mResourceType, theAmount);
+    inContainer->mPlayer->AddGatheredResource(inUnit->mResourceType, theAmount);
     switch (inUnit->mResourceType) {
     case kResourceFood:
         inContainer->mPlayer->mSavedGroups.Reset(7, theAmount);

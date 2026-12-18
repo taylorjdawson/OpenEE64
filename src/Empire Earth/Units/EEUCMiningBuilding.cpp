@@ -114,6 +114,6 @@ void EEUCMiningBuilding::Update(EEComplexUnit* inUnit)
     if (theTime != 0 || theMine == NULL)
         return;
     theMine->DepleteResource(1);
-    inUnit->mPlayer->AddResource(theMine->mResourceType, 1);
+    inUnit->mPlayer->AddGatheredResource(theMine->mResourceType, 1);
     inUnit->SetWorkTimer(inUnit->mStats->mGatherTimes[2]);
 }

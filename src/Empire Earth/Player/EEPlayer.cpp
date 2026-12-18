@@ -3708,6 +3708,14 @@ SaveState:
     this->mGameResult = inState;
 }
 
+// DEVIATION: a simulation mod can divide a gathered load before crediting it. Transfers,
+// refunds and other stock adjustments go straight to AddResource, including any share paid out.
+EE_OVERRIDABLE(simulation)
+void EEPlayer::AddGatheredResource(long inIndex, long inAmount)
+{
+    this->AddResource(inIndex, inAmount);
+}
+
 // FUNCTION: EXE 0x56b08a
 // Subtracts an amount from one of the player's resources
 void EEPlayer::TakeResource(long inIndex, long inAmount)
