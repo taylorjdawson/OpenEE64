@@ -84,4 +84,5 @@ Together.familypanel = EESETSObject::EESETSObject, EESETSObject::Store, EESETSOb
 ;     0x56 before the table is loaded (the boot crash) and the damage scales take their defaults (f0's difference).
 ;   EEUnitAction::RegisterAll: Art of Conquest's unit actions (HitTarget, ...): with Empire Earth's, its data sends
 ;     units to actions no one registered, and they stand still (the Rock at PT 2550).
-Required = EEInitializeDatabase, EEInitializePart1, EEUnitAction::RegisterAll
+;   Stability 1.0.6 needs the plane release override and both ends of the shoreline texture handoff.
+Required = EEInitializeDatabase, EEInitializePart1, EEUnitAction::RegisterAll, EEUCBuilding::ReleaseUnit, EEROTerrain::RenderScene, GETerrainMesh::GetTilePasses
