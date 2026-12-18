@@ -2,11 +2,11 @@
 
 **Offline only.** The [test writer](../../src/Empire%20Earth/Empire%20Earth/EETestFixture.cpp)
 can close an exact predeclared interval. The [capture helper](../../tools/harness/differential/sync_capture.py)
-checks it against run evidence. **The current runner cannot supply the two
-independent observations below. A stock run is inconclusive.** Never create
+checks it against run evidence. The [native observer follow-up](SYNC_OBSERVERS.md)
+adds a narrow test-only path. **A stock run is inconclusive.** Never create
 the missing files by copying plans, replay scripts or prior results.
 
-## How to use the test path once observers exist
+## Fixed v1 contract for an independent observer
 
 Use the [capture plan and privacy rules](SYNC_CAPTURE.md) with a fresh
 POSIX `ai-game`, 1–7 AI players, an independently pinned schedule in
@@ -54,7 +54,7 @@ After two successful closes, use [paired preflight](SYNC_PREFLIGHT.md) with
 `--expected FIRST LAST`. Pair only identical revisions and manifests.
 A0 versus A1 remains exploratory. Compare each map separately.
 
-## Missing independent observations
+## Required independent observations
 
 1. **Effective settings.** Have a test observer write `$OUT/effective.json`
    from loaded state. The lobby choices, config and seed request only
@@ -93,7 +93,7 @@ The command lines alone, including LF, must hash to the planned
 `inputs_sha256` and match the independent schedule. A verified empty
 schedule requires a zero-byte schedule file and every zero-count frame.
 
-**Next step.** Implement and validate those test-only observers, including
+**Follow-up.** See [native opening observations](SYNC_OBSERVERS.md) for
 canonical serialization and handling of immediate versus queued effects.
 File checks cannot authenticate a producer. Measure enabled versus disabled
 behavior and overhead before relying on live results. Classic checksums

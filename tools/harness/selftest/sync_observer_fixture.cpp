@@ -134,12 +134,13 @@ int main(int argc, char** argv)
         Deliver(enter, mode);
         Deliver(exitShift, mode);
     }
-    for (U pt = 0; pt < 5; ++pt) {
+    const U end = mode == "opening" ? 18 : 5;
+    for (U pt = 0; pt < end; ++pt) {
         if (pt == 2)
-            EE_SYNC_TEST(EETestSync::Turn, mode == "rate" ? 21 : 20, 3, 0);
+            EE_SYNC_TEST(EETestSync::Turn, mode == "rate" ? 21 : 20, end - 2, 0);
         if (pt == 1 && mode == "speed") gWorld.speed = 2;
         physics.mNumTicksDone = pt;
-        physics.mCurrentTick = pt < 2 ? 2 : 5;
+        physics.mCurrentTick = pt < 2 ? 2 : end;
         physics.mTicksToProcess = physics.mCurrentTick - pt;
         EETestFixtureTick();
     }

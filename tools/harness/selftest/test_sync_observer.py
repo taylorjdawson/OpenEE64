@@ -80,7 +80,7 @@ class ObserverTest(unittest.TestCase):
         run = subprocess.run([self.binary, mode], env=env, capture_output=True, check=True, timeout=10)
         (out / 'game.log').write_bytes(b'TEST lockstep on\nTEST seed pin: 0 -> 106\n' + run.stderr)
         (out / 'summary.json').write_text(json.dumps(dict(exercise='ai-game', result='PASS',
-                                                         exe=str(self.root / 'host'), final=dict(ticks=5))))
+                                                         exe=str(self.root / 'host'), final=dict(ticks=18 if mode == 'opening' else 5))))
         return out
 
     def close(self, out, expected=2, observe=True):
@@ -107,6 +107,13 @@ class ObserverTest(unittest.TestCase):
         self.assertTrue((left.parent / 'sync.log.observed').read_bytes().endswith(b'0 0\n1 0\n2 0\n3 0\n'))
         disabled = self.close(self.record('disabled', 'disabled'))
         self.assertEqual(disabled.read_bytes(), left.read_bytes())
+
+    def test_proposed_trial_bounds(self):
+        left = self.close(self.record('left', 'opening', last_pt=15), 0)
+        right = self.close(self.record('right', 'opening', side='B', last_pt=15), 0)
+        self.assertEqual(len(left.read_bytes().splitlines()), 16)
+        self.assertEqual(invoke(left, right, '--expected', '0', '15').returncode, 0)
+        self.assertEqual(invoke(left, right, '--expected', '0', '16').returncode, 2)
 
     def test_ordered_commits_and_mismatches(self):
         self.close(self.record('shift', 'shift', inputs=SHIFTS), 0)
