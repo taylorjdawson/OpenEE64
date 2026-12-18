@@ -123,6 +123,8 @@ To play a build you made yourself, see [docs/PLAY_FROM_SOURCE.md](docs/PLAY_FROM
 
 For the two-Mac Art of Conquest investigations, see the [multiplayer incident index](docs/investigations/README.md). The tested local patches remain on the `patches/aoc-macos-1.0.5.2` branch.
 
+For the proposed Age of AI port to Apple Silicon, start with the [current handoff](docs/age-of-ai/STATUS.md) and [engineering plan](docs/age-of-ai/README.md). This is work on the OpenEE64 fork.
+
 ---
 
 ## Credits
