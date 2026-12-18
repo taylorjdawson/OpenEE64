@@ -8,6 +8,9 @@ upload, crash handler or game data is part of this recorder. It is off by
 default. Use only with both operators' consent. This is a local engineering
 candidate, with no gameplay or performance qualification.
 
+For the optional [long-run summary mode](TRACE_RETENTION.md) see its
+separate evidence limits. The procedure below describes full-detail v2.
+
 ## Capture and review
 
 1. Agree on a **unique private run manifest** including a fresh run ID,
@@ -248,7 +251,7 @@ git diff 6c10f28 HEAD -- src include tests tools > "$scratch/trace.patch"
 
 ## Pending game gates
 
-Coordinate with #1 before taking the single game slot. Verify converted
+Coordinate with #5 before taking the single game slot. Verify converted
 data, actual module identity and winning overrides, pre/post counts,
 bound RNG draws, broadcast and targeted inputs, CT responses, save/load
 entry and result, disconnect and waiting paths. Confirm the exact plan
@@ -262,7 +265,7 @@ frame, step and command latency, misses, CPU, memory, bytes and loss. Check
 the proposed 2% disabled and 5% enabled p95/p99 limits with repeated runs.
 Test both roles, fresh saves on both Macs, joint host-copy reload, uninterrupted
 continuation, departures, stalls and sustained land, naval and space matches.
-The current cap cannot guarantee four hours of detailed coverage. Add
-long-run block retention before qualifying endurance. The historical
+The cap cannot guarantee four hours of detailed coverage. Validate the
+[summary mode](TRACE_RETENTION.md) under load before qualifying endurance. The historical
 450034–519244 replay requires the compatible private host checkpoint and
 inputs. No root cause, AI or two-Mac validation is claimed.

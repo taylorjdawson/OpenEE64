@@ -1,4 +1,4 @@
-"""Validate closed macOS v2 captures locally. Exit 2 overrides any observed difference."""
+"""Validate closed macOS v2 or EES1 captures locally. Exit 2 overrides any observed difference."""
 import argparse
 from collections import Counter
 import hashlib
@@ -186,9 +186,147 @@ class Capture:
             print("Incomplete:", error)
 
 
+SUMMARY_MAGIC = 0x31534545
+BLOCK_STEPS = 1024
+SUMMARY_LIMIT = 16 * 1024 * 1024
+STATS, FINGERPRINT, SEAL = 19, 20, 21
+
+
+class Summary:
+    """EES1 stores block evidence only. Retain a readable prefix after a crash."""
+
+    def __init__(self):
+        self.errors = set()
+        self.blocks = []
+        self.role = 0
+        self.identity = self.binding = None
+        self.lost = self.peak = None
+        self.flags = 0
+
+    def check(self, ok, reason):
+        if not ok:
+            self.errors.add(reason)
+
+    def report(self):
+        steps, batches, checks, inputs, saves, loads, disconnects, retries, pauses, events = self.totals()
+        print(f"Summary only: blocks={len(self.blocks)} steps={steps} CTs={batches} checksums={checks} "
+              f"broadcasts={inputs} saves={saves} loads={loads} disconnects={disconnects} "
+              f"timeouts={retries} no_progress={pauses}")
+        print(f"represented events={events}/{SUMMARY_LIMIT} accepted, high_water={self.peak}, "
+              f"lost={self.lost if self.lost is not None else 'unknown'}")
+        if self.blocks:
+            start = self.blocks[0][0]
+            print(f"Retained PT boundaries {start}..{start+steps}")
+        if self.flags & 2:
+            print("Observed server checksum disagreement")
+        for error in sorted(self.errors):
+            print("Incomplete:", error)
+
+    def totals(self):
+        return [sum(counts[i] for _, counts, _ in self.blocks) for i in range(10)]
+
+    def lines(self):
+        identity = digest("EES1", self.identity, self.binding)
+        coverage = [(pt, counts[:3]) for pt, counts, _ in self.blocks]
+        lines = [f"EES1 {self.role} {identity}", "coverage " + digest(identity, coverage),
+                 "server " + digest(identity, self.flags & 2)]
+        for pt, counts, value in self.blocks:
+            lines.append(f"block {pt} {counts[0]} " + digest(identity, pt, counts[:6], value))
+        return lines
+
+
+def read_summary(stream):
+    summary = Summary()
+    check = summary.check
+    index = 0
+
+    def take(kind):
+        nonlocal index
+        raw = stream.read(RECORD.size)
+        if len(raw) != RECORD.size:
+            raise ValueError("partial or missing record")
+        seq, magic, tag, pt, *data, checksum = RECORD.unpack(raw)
+        if (seq != index or magic != SUMMARY_MAGIC or tag != kind or integrity(raw[:-4]) != checksum):
+            raise ValueError("damage, rotation or sequence gap")
+        index += 1
+        return pt, data
+
+    try:
+        first, header = take(0)
+        zero, plan = take(1)
+        last, summary.role, *manifest = header
+        first_ct, last_ct, saves, loads = plan[:4]
+        check(first <= last < 0xffffffff and summary.role in (1, 2) and any(manifest)
+              and first_ct <= last_ct and plan[4:] == [31, 0, 0, 0, 0, 0] and not zero, "header or plan")
+        summary.identity = (first, last, manifest, plan)
+        next_pt = first
+        for _ in range(SUMMARY_LIMIT // BLOCK_STEPS + 1):
+            pt, counts = take(STATS)
+            key, fingerprint = take(FINGERPRINT)
+            flags, dropped, *value = fingerprint
+            steps, batches, checks, inputs, nsaves, nloads, _, _, _, events = counts
+            check(key == pt == next_pt and steps <= BLOCK_STEPS, "block boundaries")
+            check(checks <= batches and events >= 2*steps + batches + checks + inputs
+                  + nsaves + nloads + sum(counts[6:9]), "block counts")
+            check(not dropped, "dropped events")
+            check(flags & ~2 == 0 and flags & summary.flags == summary.flags, "stream validation or reply overflow")
+            summary.flags = flags
+            summary.blocks.append((pt, counts, value))
+            next_pt += steps
+            if steps < BLOCK_STEPS:
+                break
+        else:
+            raise ValueError("summary capacity exceeded")
+        end, seal = take(SEAL)
+        responses, status, *summary.binding = seal
+        completed, footer = take(18)
+        if stream.read(1):
+            raise ValueError("records after footer")
+        steps, batches, checks, _, actual_saves, actual_loads, _, _, _, events = summary.totals()
+        check(end == next_pt == completed == last+1 == footer[5], "PT coverage")
+        check(batches == last_ct-first_ct+1 and footer[6] == last_ct, "CT coverage")
+        check(checks > 0 and responses == (2*checks if summary.role == 1 else 0), "response coverage")
+        check((actual_saves, actual_loads) == (saves, loads), "save/load coverage")
+        check(status == summary.flags and any(summary.binding), "invalid seal")
+        produced = footer[0] + (footer[1] << 32)
+        summary.lost = footer[2] + (footer[3] << 32)
+        summary.peak = footer[4]
+        check(not summary.lost and produced == events <= SUMMARY_LIMIT
+              and 0 < summary.peak <= min(events, 65536) and footer[7:] == [1, 0, 0], "loss or uncommitted totals")
+    except ValueError as error:
+        summary.errors.add(str(error))
+        summary.errors.add("uncommitted tail, final loss unknown")
+    return summary
+
+
+def compare_summaries(host, client):
+    incomplete = bool(host.errors or client.errors)
+    if ((host.role, client.role) != (1, 2) or host.identity != client.identity
+            or host.binding != client.binding or len(host.blocks) != len(client.blocks)):
+        print("Unpaired summary roles, plan, binding or block count")
+        incomplete = True
+    different = bool((host.flags | client.flags) & 2)
+    reported = False
+    for (pt, a, x), (key, b, y) in zip(host.blocks, client.blocks):
+        if pt != key or a[:3] != b[:3]:
+            incomplete = True
+        if pt == key and a[0] == b[0] and (x != y or a[:6] != b[:6]) and not reported:
+            print(f"Earliest observed unequal block starting at PT {pt} ({a[0]} steps)")
+            reported = different = True
+    if incomplete:
+        print("Inconclusive")
+        return 2
+    print("Observed summary difference" if different else "Summary blocks agree, exact events unavailable")
+    return int(different)
+
+
 def read(path):
     capture = Capture()
     with path.open("rb") as stream:
+        prefix = stream.read(12)
+        stream.seek(0)
+        if prefix[8:] == b"EES1":
+            return read_summary(stream)
         for index in range(LIMIT):
             raw = stream.read(RECORD.size)
             if not raw:
@@ -203,6 +341,11 @@ def read(path):
 
 
 def compare(left, right):
+    if isinstance(left, Summary) and isinstance(right, Summary):
+        return compare_summaries(left, right)
+    if isinstance(left, Summary) or isinstance(right, Summary):
+        print("Inconclusive: summary and event evidence cannot be mixed")
+        return 2
     incomplete = bool(left.errors or right.errors)
     different = False
     if (left.role, right.role) != (1, 2) or (left.manifest, left.bounds, left.plan) != (
@@ -299,7 +442,11 @@ def private_summary(capture, path, detail=None, *, compare_peer=False):
     if capture.errors:
         print("Inconclusive, incomplete local evidence")
         return 2
-    lines = fingerprints(capture, detail)
+    compact = isinstance(capture, Summary)
+    if compact and detail is not None:
+        print("Exact event detail unavailable in summary mode")
+        return 2
+    lines = capture.lines() if compact else fingerprints(capture, detail)
     if not compare_peer:
         fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
         with os.fdopen(fd, "w", encoding="ascii") as stream:
@@ -311,7 +458,8 @@ def private_summary(capture, path, detail=None, *, compare_peer=False):
         if stream.read(1):
             raise ValueError("oversized summary")
     peer = data.decode("ascii").splitlines()
-    lines[0] = lines[0].replace(f"v2 {capture.role} ", f"v2 {3-capture.role} ")
+    schema = "EES1" if compact else "v2"
+    lines[0] = lines[0].replace(f"{schema} {capture.role} ", f"{schema} {3-capture.role} ")
     if (len(peer) != len(lines)+1 or peer[-1] != "end " + digest(peer[:-1])
             or peer[:2] != lines[:2]):
         print("Inconclusive, check summary integrity, roles, plan, coverage and detail selection")
@@ -330,7 +478,7 @@ def private_summary(capture, path, detail=None, *, compare_peer=False):
             print("Earliest observed difference in", key)
             differences.add(stream)
     if not differences:
-        print("Recorded simulation fields agree")
+        print("Summary blocks agree, exact events unavailable" if compact else "Recorded simulation fields agree")
     return int(bool(differences))
 
 

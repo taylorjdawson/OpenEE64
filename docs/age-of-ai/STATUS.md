@@ -20,7 +20,7 @@ release has passed validation.
 | [A2 · #2](https://github.com/taylorjdawson/OpenEE64/issues/2) | [Pinned inventory and checker](https://github.com/taylorjdawson/OpenEE64/blob/70ff4c986d87cafe8e4a491fb31d0f7fca6e89f9/docs/age-of-ai/INVENTORY.md) published. Generator repair is local. | Resolve [the two missing chains in #6](https://github.com/taylorjdawson/OpenEE64/issues/6), adapters and simulation fallbacks. Keep the strict build check enabled. |
 | A3 · AoC behavior | Waiting on A1 and A2 | Verify module order, economy, transport, attacks and recovery after reload. |
 | [A4 · #3](https://github.com/taylorjdawson/OpenEE64/issues/3) | [Two-Mac protocol](https://github.com/taylorjdawson/OpenEE64/blob/6f5103f1f16a71d5d50e34fd45cd3ec7e93c9490/docs/age-of-ai/MULTIPLAYER.md) and [text log checker](https://github.com/taylorjdawson/OpenEE64/blob/6f5103f1f16a71d5d50e34fd45cd3ec7e93c9490/docs/age-of-ai/SYNC_PREFLIGHT.md) published. | Use the [capture helper](https://github.com/taylorjdawson/OpenEE64/blob/528face452e86f3455ef17944ee6e9de78bef79c/docs/age-of-ai/SYNC_CAPTURE.md) with independently verified settings, commands and fixed tick bounds. |
-| [Diagnostics · #4](https://github.com/taylorjdawson/OpenEE64/issues/4) | [Trace design and limits](https://github.com/taylorjdawson/OpenEE64/blob/6f5103f1f16a71d5d50e34fd45cd3ec7e93c9490/docs/age-of-ai/DIAGNOSTICS.md) published. [Recorder v2 and offline results](LOCAL_TRACE.md) on local `codex/aoc-local-diagnostics`. | Confirm active AoC coverage and measure frame and tick latency with recording off and on. Keep uploads disabled. |
+| [Diagnostics · #4](https://github.com/taylorjdawson/OpenEE64/issues/4) | [Trace design and limits](https://github.com/taylorjdawson/OpenEE64/blob/6f5103f1f16a71d5d50e34fd45cd3ec7e93c9490/docs/age-of-ai/DIAGNOSTICS.md) published. [Recorder v2 and offline results](LOCAL_TRACE.md) on local `codex/aoc-local-diagnostics`. [Long-run summaries](TRACE_RETENTION.md) on `codex/aoc-trace-retention`. | Confirm active AoC coverage and measure frame and tick latency with recording off and on. Keep uploads disabled. |
 | A5 · release | Waiting on A4 | Run the full matrix on one pinned candidate. |
 
 ## Coordination
@@ -57,7 +57,9 @@ can proceed offline. Coordinate the one game slot per Mac through #5.
   [Build and test evidence](LOCAL_TRACE.md#offline-reproduction) covers
   recorder `b8fd791` on engine `9a60716` and a separate A1 overlay at
   `afaf119`. The follow-up tests reject shared missing batches and
-  individually valid traces with unequal plans.
+  individually valid traces with unequal plans. The summary fixture
+  retained 288,000 steps in 36,352 bytes per peer without loss and
+  localized an early difference to the first 1,024-step block.
   Active hook coverage, game timings and paired tests remain open. The first
   divergent tick remains unknown.
 

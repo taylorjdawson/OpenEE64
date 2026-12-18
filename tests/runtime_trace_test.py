@@ -189,6 +189,7 @@ def main(root):
     subprocess.run([*command, "-o", exe], input=SOURCE, text=True, check=True)
     env = dict(os.environ, EE_TRACE_MANIFEST="a1"*32, EE_TRACE_LINKS="1")
     env.pop("EE_RUNTIME_TRACE", None)
+    env.pop("EE_TRACE_MODE", None)
 
     def run(mode, folder=None, plan=None, status="Trace closed"):
         local = env.copy()
