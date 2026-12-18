@@ -91,6 +91,7 @@ static EEGameOptionsPlayer sEmptyPlayer;
 #include "ee/EEStartingResources.h"
 #include "ee/EEGameOptionChoices.h"   // DEVIATION: the map sizes' list, the mods' too
 #include "ee/EEModMapSizes.h"   // DEVIATION: the mods' map sizes
+#include "ee/EEModOverride.h"   // DEVIATION: the mark EE_OVERRIDABLE
 #include "ee/EEGamePreferences.h"   // DEVIATION (the epochs are a chain): the last game's options (EEEpochChoicesChanged)
 
 // DEVIATION (the epochs are a chain): the game options were made with the original's number of epochs before the
@@ -326,6 +327,7 @@ EEGameOptions& EEGameOptions::operator=(const EEGameOptions& inOther)
 
 // FUNCTION: EXE 0x52fb70
 // Returns the map's width and height in tiles for the map size setting (0 x 0 for an unknown size)
+EE_OVERRIDABLE(simulation)
 void EEGameOptions::GetMapDimensions(long& outWidth, long& outHeight)
 {
     long theSize;
