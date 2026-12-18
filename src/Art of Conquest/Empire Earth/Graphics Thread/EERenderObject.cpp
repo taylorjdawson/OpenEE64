@@ -104,7 +104,7 @@ static const char* sCliffTextures[13] = {
     "textures\\cliffedge_5"
 };
 
-// the space-cliff textures (0x4e8ef0; loaded once by LoadCliffTextures, handed to the terrain mesh) (provisional name):
+// the space-cliff textures (0x4e8ef0; loaded once by EEPrepareSpaceCliffTextures, handed to the terrain mesh) (provisional name):
 // defined in the base game's unit of this path, in both games
 extern EE_DATA std::vector<GETexture*> gU4E8EF0;
 
@@ -113,7 +113,7 @@ extern EE_DATA std::vector<GETexture*> gU4E8EF0;
 // SYNTHETIC: EXE 0x50e8bb   (registrar)
 // SYNTHETIC: EXE 0x50e8c7   (dtor)
 
-static void LoadCliffTextures();
+void EEPrepareSpaceCliffTextures(GETerrainMesh& inMesh);
 
 // FUNCTION: EXE 0x50e8d1
 // Sets up the terrain pass: frame state, space-cliff textures, the visible terrain and its lighting, then
@@ -134,11 +134,7 @@ void EERenderObject::Fn10E8D1()
     if (theChanged) {
         sMadeWanted = theMap->mTerrainMesh.GetPolygonsWanted();
         this->Fn10C036();
-        if (theMap->mTerrainMesh.GetIsSpaceMap() && theMap->mTerrainMesh.NumSpaceCliffTextures() < 1) {
-            if (gU4E8EF0.size() == 0)
-                LoadCliffTextures();
-            theMap->mTerrainMesh.SetSpaceCliffTextures(gU4E8EF0);
-        }
+        EEPrepareSpaceCliffTextures(theMap->mTerrainMesh);
         theMap->mTerrainMesh.UpdateVisibleTerrain(gWorld.mTransformation, theViewport, 2, 1, 3, gOrthographicView);
         SetTerrainLighting();
         gRasterizer->Light(theMap->mTerrainMesh, gScreenIndex);
@@ -152,9 +148,22 @@ void EERenderObject::Fn10E8D1()
 }
 
 // SYNTHETIC: EXE 0x50ea27
-// loads the space-cliff and cliff-edge textures into gU4E8EF0 (a static function: emitted after its user)
-static void LoadCliffTextures()
+// The native module can carry RenderScene and GetTilePasses without the legacy visibility pass.
+// Both paths prepare the mesh on the graphics thread. EEGraphicsShutdown owns the cache's references.
+void EEPrepareSpaceCliffTextures(GETerrainMesh& inMesh)
 {
+    if (!inMesh.GetIsSpaceMap() || inMesh.NumSpaceCliffTextures() == 13)
+        return;
+    if (gU4E8EF0.size() == 13) {
+        inMesh.SetSpaceCliffTextures(gU4E8EF0);
+        return;
+    }
+    // Missing assets must not cause repeated disk reads every frame. Keep the ordinary ground texture.
+    static bool sLoadFailed = false;
+    if (sLoadFailed || gTextureManager == NULL)
+        return;
+    std::vector<GETexture*> theLoaded;
+    theLoaded.reserve(13);
     GETextureDescription theDescription;
     theDescription.mPixelDepth = 16;
     theDescription.mNumMipLevelsToDrop = 0;
@@ -166,11 +175,19 @@ static void LoadCliffTextures()
     theDescription.mCreateMIPMaps = true;
     for (long i = 0; i < 13; i++) {
         GETexture* theTexture = gTextureManager->LoadTexture(sCliffTextures[i], theDescription);
+        if (theTexture == NULL) {
+            for (GETexture* thePrevious : theLoaded)
+                thePrevious->Dereference();
+            sLoadFailed = true;
+            return;
+        }
         theTexture->SetStageAlphaMode(kStageOpModulate, -1);
         theTexture->SetStageColorMode(kStageOpModulate, -1);
         theTexture->Reference();
-        gU4E8EF0.push_back(theTexture);
+        theLoaded.push_back(theTexture);
     }
+    gU4E8EF0.swap(theLoaded);
+    inMesh.SetSpaceCliffTextures(gU4E8EF0);
 }
 
 // FUNCTION: EXE 0x50f412
