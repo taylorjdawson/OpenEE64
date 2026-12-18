@@ -111,6 +111,10 @@ struct Summary {
         uint32_t frame[] = {r.kind, r.pt, a, b, c};
         switch (r.kind) {
         case Batch:
+            if (!haveBatch && header.pt == UINT32_MAX) {
+                stats.pt = nextPT = r.pt;
+                nextCT = a;
+            }
             require(a == nextCT && r.pt == nextPT && !inside && !remaining && !commands
                     && requested == sampled && b <= 1);
             // Equal sample counts can hide different requested CTs or PT mappings.

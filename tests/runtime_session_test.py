@@ -1,4 +1,6 @@
 """macOS recorder QA for GUI launches, short exits and lost diagnostics sinks."""
+import contextlib
+import io
 import os
 from pathlib import Path
 import subprocess
@@ -43,8 +45,19 @@ int main(int argc, char** argv) {
         }
         if (mode == 'M')
             return 0;
+        if (mode == 'H' || mode == 'C') {
+            emit(LoadBegin);
+            emit(LoadEnd);
+            emit(Batch, 99, 0, 0, 0, 0, 999);
+            emit(SaveBegin);
+            emit(SaveEnd);
+        }
         emit(Batch, 100, 1, 1, 0, 0, 999);
-        emit(LocalChecksum, 100, 5, 2, 0, 0, 999);
+        emit(LocalChecksum, 100, 5, mode == 'H' ? 1 : 2, 0, 0, 999);
+        if (mode == 'H') {
+            emit(PeerChecksum, 100, 5, 1);
+            emit(PeerChecksum, 100, 5, 2);
+        }
         emit(Before, 1, 1, 0, 0, 0, 999);
         if (mode != 'T')
             emit(After, 2, 1, 0, 0, 0, 1000);
@@ -60,6 +73,46 @@ int main(int argc, char** argv) {
 """
 
 
+def observations(root, exe, kind):
+    folder = root / (kind + "-observe")
+    folder.mkdir(mode=0o700)
+    env = dict(os.environ, EE_RUNTIME_TRACE=str(folder), EE_TRACE_MODE=kind, EE_TRACE_MANIFEST="ab"*32)
+
+    def run(mode, plan):
+        return subprocess.run([exe, mode], env=dict(env, EE_TRACE_PLAN=plan),
+                              text=True, check=True, capture_output=True, timeout=5).stderr
+
+    for invalid in ("observe", "3:observe", "1:observe:", "1:4294967295:4294967295:0:1:0:0"):
+        assert "failed to start" in run("D", invalid)
+    assert not list(folder.iterdir())
+    pair = []
+    export = folder / "export"
+    for role, mode in enumerate("HC", 1):
+        assert "observation only" in run(mode, f"{role}:observe")
+        path = folder / f"capture-{role}.eet"
+        capture = trace.read(path)
+        pair.append(capture)
+        assert capture.errors == {trace.OBSERVATION}, capture.errors
+        with contextlib.redirect_stdout(io.StringIO()) as log:
+            capture.report()
+            assert trace.private_summary(capture, export) == 2
+            assert trace.private_summary(capture, export, compare_peer=True) == 2
+        assert not export.exists()
+        report = log.getvalue()
+        for expected in ("999..", "observed CT 99..100", "saves=1 loads=1", "lost=0", trace.OBSERVATION):
+            assert expected in report, report
+    with contextlib.redirect_stdout(io.StringIO()):
+        assert trace.compare(*pair) == 2
+    assert "failed to start" in run("D", "2:observe")
+    for mode in "TX":
+        folder = root / (kind + "-observe-" + mode)
+        folder.mkdir(mode=0o700)
+        env["EE_RUNTIME_TRACE"] = str(folder)
+        assert "observation only" in run(mode, "2:observe")
+        capture = trace.read(folder / "capture-1.eet")
+        assert capture.errors > {trace.OBSERVATION}, capture.errors
+
+
 def main(root):
     exe = root / "session"
     flags = ["-fsanitize=address,undefined", "-fno-sanitize-recover=all"] if "--sanitize" in sys.argv else []
@@ -69,6 +122,7 @@ def main(root):
                     "-I", ROOT / "include", "-I", ROOT / "src/Empire Earth/Empire Earth",
                     "-x", "c++", "-", "-o", exe], input=SOURCE, text=True, check=True)
     for kind in ("detail", "summary"):
+        observations(root, exe, kind)
         for mode in "DGFPBMTX":
             folder = root / (kind + mode)
             folder.mkdir(mode=0o700)

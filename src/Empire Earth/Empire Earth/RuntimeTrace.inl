@@ -109,12 +109,21 @@ static bool configure(Record* start)
     ranges.data[4] = 31; // pre/post, broadcast metadata, engine draws, CT, persistence
     uint32_t* fields[] = {&header.data[1], &header.pt, &header.data[0], &ranges.data[0],
                           &ranges.data[1], &ranges.data[2], &ranges.data[3]};
-    const char* end = plan + strlen(plan);
-    for (unsigned i = 0; i < 7; ++i) {
-        auto parsed = std::from_chars(plan, end, *fields[i]);
-        if (parsed.ec != std::errc() || *parsed.ptr != (i == 6 ? '\0' : ':'))
-            return false;
-        plan = parsed.ptr + 1;
+    // An impossible planned PT interval keeps observations inconclusive
+    // even in readers that predate this option.
+    bool observe = !strcmp(plan, "1:observe") || !strcmp(plan, "2:observe");
+    if (observe) {
+        header.data[1] = plan[0] - '0';
+        for (unsigned i = 1; i < 7; ++i)
+            *fields[i] = UINT32_MAX;
+    } else {
+        const char* end = plan + strlen(plan);
+        for (unsigned i = 0; i < 7; ++i) {
+            auto parsed = std::from_chars(plan, end, *fields[i]);
+            if (parsed.ec != std::errc() || *parsed.ptr != (i == 6 ? '\0' : ':'))
+                return false;
+            plan = parsed.ptr + 1;
+        }
     }
     bool any = false;
     for (unsigned i = 2; i < 10; ++i, digest += 8) {
@@ -123,6 +132,8 @@ static bool configure(Record* start)
             return false;
         any |= header.data[i] != 0;
     }
+    if (observe)
+        return any;
     return any && (header.data[1] == 1 || header.data[1] == 2) && header.pt <= header.data[0]
         && header.data[0] < UINT32_MAX && ranges.data[0] <= ranges.data[1];
 }
@@ -311,6 +322,8 @@ struct Session {
             recorder->summary = new (std::nothrow) Summary(start);
         if (recorder && (!compact || recorder->summary) && !pthread_create(&recorder->thread, nullptr, Recorder::run, recorder)) {
             active = true;
+            if (start[0].pt == UINT32_MAX)
+                status("Trace observation only, no planned comparison\n");
             status("Trace active, local %s only, event capacity=%u\n",
                     compact ? "summary" : "detail", compact ? SummaryLimit : Limit - 3);
         } else {

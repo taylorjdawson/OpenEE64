@@ -11,6 +11,8 @@ import sys
 RECORD = struct.Struct("<Q14I")
 MAGIC = 0x32544545
 LIMIT = 524288
+UNKNOWN = 0xffffffff
+OBSERVATION = "observation only, no planned endpoints"
 NAMES = ("header plan before after batch local input peer connect connect_result disconnect "
          "disconnect_result timeout save_begin save_end load_begin load_end no_progress footer").split()
 WIDTH = [10, 5, 3, 3, 5, 3, 3, 3, 0, 1, 0, 1, 1, 0, 1, 0, 1, 1, 8]
@@ -34,6 +36,7 @@ class Capture:
         self.role = 0
         self.manifest = ()
         self.bounds = self.plan = ()
+        self.observe = False
         self.steps = {}
         self.batches = {}
         self.local = {}
@@ -73,13 +76,16 @@ class Capture:
         if 7 <= kind <= 17:
             self.check(pt == self.last_pt, "stale context boundary")
         if name == "header":
-            self.check(index == 0 and b in (1, 2) and pt <= a < 0xffffffff and any(data[2:]),
+            self.observe = pt == a == UNKNOWN
+            self.check(not self.observe, OBSERVATION)
+            self.check(index == 0 and b in (1, 2) and (self.observe or pt <= a < UNKNOWN) and any(data[2:]),
                        "invalid header")
             self.next_pt = pt
             self.bounds, self.role, self.manifest = (pt, a), b, tuple(data[2:])
         elif name == "plan":
             self.check(index == 1 and a <= b and e == 31 and pt == 0, "invalid plan")
             self.plan = tuple(data[:4])
+            self.check(not self.observe or self.plan == (UNKNOWN,)*4, "invalid observation plan")
         elif name == "footer":
             self.footer = data
             produced, lost = a + (b << 32), c + (d << 32)
@@ -88,6 +94,8 @@ class Capture:
             self.check(pt == self.last_pt == data[5] and self.last_ct == data[6] and data[7] == 1,
                        "uncommitted tail")
         elif name == "batch":
+            if self.observe and not self.batches:
+                self.next_pt = pt
             self.check(a not in self.batches and b in (0, 1) and self.current is None,
                        "duplicate or misplaced CT")
             self.check(pt == self.next_pt and not self.commands and not self.remaining, "CT to PT mapping")
@@ -142,7 +150,10 @@ class Capture:
         self.check(not self.commands and not self.remaining, "incomplete batch")
         self.check(bool(self.bounds and self.plan and self.footer), "missing header, plan or clean footer")
         self.check(self.current is None and not self.inputs and self.pending is None, "unfinished operation")
-        if self.bounds and self.plan:
+        if self.observe:
+            for values, reason in ((self.steps, "PT coverage"), (self.batches, "CT coverage")):
+                self.check(values and contiguous(values, next(iter(values)), next(reversed(values))), reason)
+        elif self.bounds and self.plan:
             self.check(contiguous(self.steps, *self.bounds), "PT coverage")
             first, last, saves, loads = self.plan
             self.check(contiguous(self.batches, first, last), "CT coverage")
@@ -168,8 +179,9 @@ class Capture:
               f"no_progress={self.counts['no_progress']}")
         if self.steps:
             print(f"observed pre-step PT {next(iter(self.steps))}..{next(reversed(self.steps))}, "
-                  f"last completed PT {self.last_pt if self.last_pt != 0xffffffff else 'unknown'}, "
-                  f"last CT {self.last_ct}")
+                  f"last completed PT {self.last_pt if self.last_pt != UNKNOWN else 'unknown'}")
+        if self.batches:
+            print(f"observed CT {next(iter(self.batches))}..{self.last_ct}")
         print(f"last event={self.last_event} pending={self.pending} last batch queue depth={self.backlog}")
         for name in ("timeout", "disconnect_result", "no_progress"):
             first = next((pt for kind, pt, _ in self.context if kind == name), None)
@@ -200,7 +212,7 @@ class Summary:
         self.blocks = []
         self.role = 0
         self.identity = self.binding = None
-        self.lost = self.peak = None
+        self.lost = self.peak = self.last_ct = None
         self.flags = 0
 
     def check(self, ok, reason):
@@ -214,9 +226,15 @@ class Summary:
               f"timeouts={retries} no_progress={pauses}")
         print(f"represented events={events}/{SUMMARY_LIMIT} accepted, high_water={self.peak}, "
               f"lost={self.lost if self.lost is not None else 'unknown'}")
-        if self.blocks:
+        if self.blocks and steps:
             start = self.blocks[0][0]
             print(f"Retained PT boundaries {start}..{start+steps}")
+        if self.last_ct is not None and batches:
+            # A contiguous CT origin can only be inferred for a validated stream.
+            if self.errors <= {OBSERVATION}:
+                print(f"observed CT {self.last_ct+1-batches}..{self.last_ct}")
+            else:
+                print(f"last CT {self.last_ct}")
         if self.flags & 2:
             print("Observed server checksum disagreement")
         for error in sorted(self.errors):
@@ -256,7 +274,10 @@ def read_summary(stream):
         zero, plan = take(1)
         last, summary.role, *manifest = header
         first_ct, last_ct, saves, loads = plan[:4]
-        check(first <= last < 0xffffffff and summary.role in (1, 2) and any(manifest)
+        observe = first == last == UNKNOWN
+        check(not observe, OBSERVATION)
+        check(not observe or plan[:4] == [UNKNOWN]*4, "invalid observation plan")
+        check((observe or first <= last < UNKNOWN) and summary.role in (1, 2) and any(manifest)
               and first_ct <= last_ct and plan[4:] == [31, 0, 0, 0, 0, 0] and not zero, "header or plan")
         summary.identity = (first, last, manifest, plan)
         next_pt = first
@@ -265,6 +286,8 @@ def read_summary(stream):
             key, fingerprint = take(FINGERPRINT)
             flags, dropped, *value = fingerprint
             steps, batches, checks, inputs, nsaves, nloads, _, _, _, events = counts
+            if observe and not summary.blocks:
+                next_pt = pt
             check(key == pt == next_pt and steps <= BLOCK_STEPS, "block boundaries")
             check(checks <= batches and events >= 2*steps + batches + checks + inputs
                   + nsaves + nloads + sum(counts[6:9]), "block counts")
@@ -283,10 +306,14 @@ def read_summary(stream):
         if stream.read(1):
             raise ValueError("records after footer")
         steps, batches, checks, _, actual_saves, actual_loads, _, _, _, events = summary.totals()
-        check(end == next_pt == completed == last+1 == footer[5], "PT coverage")
-        check(batches == last_ct-first_ct+1 and footer[6] == last_ct, "CT coverage")
+        summary.last_ct = footer[6]
+        check(steps and end == next_pt == completed == footer[5], "PT coverage")
+        check(batches and batches <= summary.last_ct + 1, "CT coverage")
+        if not observe:
+            check(completed == last+1, "PT coverage")
+            check(batches == last_ct-first_ct+1 and summary.last_ct == last_ct, "CT coverage")
+            check((actual_saves, actual_loads) == (saves, loads), "save/load coverage")
         check(checks > 0 and responses == (2*checks if summary.role == 1 else 0), "response coverage")
-        check((actual_saves, actual_loads) == (saves, loads), "save/load coverage")
         check(status == summary.flags and any(summary.binding), "invalid seal")
         produced = footer[0] + (footer[1] << 32)
         summary.lost = footer[2] + (footer[3] << 32)
