@@ -18,7 +18,7 @@ tests. Keep existing matches on their matching builds.
 | A1 | Waiting on A0 | — | Rebuild the newer engine with AoC and classic AI. Check the minimap, save round trip and paired control. |
 | [A2 · #2](https://github.com/taylorjdawson/OpenEE64/issues/2) | Ready for inventory | — | List required arm64 symbols and unresolved calls now. Build and test the optional module against A1. |
 | A3 | Waiting on A1–A2 | — | Prove actual AoC behavior, module ordering and continued play after reload. |
-| [A4 · #3](https://github.com/taylorjdawson/OpenEE64/issues/3) | Ready for test design | — | Define compatibility fields and state comparison now. Verify join, replay and persistence on A3. |
+| [A4 · #3](https://github.com/taylorjdawson/OpenEE64/issues/3) | [Protocol drafted](MULTIPLAYER.md), offline checks passed | — | Validate [diagnostics #4](https://github.com/taylorjdawson/OpenEE64/issues/4) on A1, then run the paired protocol on A3. |
 | A5 | Waiting on A4 | — | Run the release matrix on one candidate and link the results before a release decision. |
 
 A2 inventory and A4 test design can proceed independently of A0. Coordinate
@@ -46,6 +46,15 @@ separate and compare its findings against A1 and A4.
 - **A1–A2 · Source assessment.** Fork `develop` reviewed at `66e35cb` with engine
   `9a60716`. Patch dry runs and generator inspection found the issues in the
   [plan](README.md). No combined build or paired Age of AI result yet.
+- **2026-12-18 · A4 · `codex/a4-multiplayer-diagnostics`.** [Offline results
+  and commands](DIAGNOSTICS.md) at `baa4885` (engine `9a60716`) include
+  12,594 sync and 66,358 join checks on macOS arm64, zero failures.
+  Trace `a37a824` passed normal, ASan/UBSan and TSan fixtures. Synthetic
+  comparisons confirmed that matching samples can omit history or checksums.
+  No game, native AoC or AI execution, timing study or LAN trial. The
+  [first divergence](../investigations/simulation-divergence.md) remains open.
+  Next verify active capture and overhead on a separate classic candidate.
+  Paired replay needs private inputs and two Macs.
 
 ## Updating this page
 
