@@ -2,6 +2,7 @@
 // 0xd3ff4..0xd47a1 (ctor, ??_G, dtor, the members in definition order, then vector::push_back's COMDAT; the table
 // loader 0xd47a1 that follows is the Database unit EEAIUnitTargetingTable.cpp). Unit flags: the exe's module set.
 #include <windows.h>
+#include "lle/RuntimeTrace.h"
 #include <vector>
 
 #include "lle/LowLevelEngine.h"
@@ -212,8 +213,13 @@ void EEDataPreLoading::LoadGame(bool inSkipGameMedia, bool inClearWorld)
     bool theCreated = EEModSealSyncedFiles(theSyncWhy);
     if (!theCreated)
         theError = theSyncWhy.c_str();
-    else
+    else {
+        // The menu restores a save through Create, bypassing the in-game
+        // reload helpers. Exclude new worlds, scenarios and campaigns.
+        EE_TRACE(if (theOptions.mLoadType == 2) EETrace::emit(EETrace::LoadBegin));
         theCreated = gGameState.Create(theOptions, theError);
+        EE_TRACE(if (theOptions.mLoadType == 2) EETrace::emit(EETrace::LoadEnd, theCreated ? 0 : 9));
+    }
     if (theCreated) {
         if (inClearWorld == true) {
             gGraphics->PostReleaseScene();
