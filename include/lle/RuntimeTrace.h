@@ -33,7 +33,11 @@ inline void boundary(Kind phase, uint32_t pt, const void* generator, uint32_t se
     interval = {generator};
 }
 }
-#define EE_TRACE(...) do { if (EETrace::active.load(std::memory_order_relaxed)) { __VA_ARGS__; } } while (0)
+// Without a cold branch Apple Clang can resolve interval's thread-local
+// address on every RNG draw, even when the recording flag is clear.
+#define EE_TRACE(...) do { \
+    if (__builtin_expect(EETrace::active.load(std::memory_order_relaxed), false)) { __VA_ARGS__; } \
+} while (0)
 #define EE_DRAW() EE_TRACE(if (EETrace::interval.generator == this) ++EETrace::interval.draws)
 #else
 #define EE_TRACE(...) ((void)0)
