@@ -6,6 +6,7 @@
 #include <algorithm>
 
 #include "lle/LowLevelEngine.h"
+#include "ee/EEModOverride.h"
 #include "lle/NEMessage.h"
 #include "lle/NERecordPlayback.h"
 #include "lle/NESynchronousServer.h"
@@ -1203,6 +1204,13 @@ unsigned long NESynchronousServer::Main(void* inServerObject)
     return 0;
 }
 
+// DEVIATION: Only the send loop waits here. It owns the three events and handles their results.
+EE_OVERRIDABLE(simulation)
+long NEWaitForSendTick(TSEvent** inEvents, unsigned long inCount, unsigned long inTimeout)
+{
+    return TSEvent::WaitAny(inEvents, inCount, inTimeout);
+}
+
 // FUNCTION: LLE 0x10049d13
 // Server send thread: sends a communications tick every send interval (with a checksum when due)
 unsigned long NESynchronousServer::Send(void* inServerObject)
@@ -1229,7 +1237,7 @@ unsigned long NESynchronousServer::Send(void* inServerObject)
             UMSetFloatingPointPrecision(kFPPrecision53);
         if (UMGetFloatingPointRoundingMode() != 0)
             UMSetFloatingPointRoundingMode(0);
-        long theWaitResult = TSEvent::WaitAny(theEvents, 3, theTimeout);
+        long theWaitResult = NEWaitForSendTick(theEvents, 3, theTimeout);
         unsigned long theNow = TMGetTime();
         long theDrift = theLastTime - theNow + theSendInterval;
         switch (theWaitResult) {
