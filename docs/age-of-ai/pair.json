@@ -1,0 +1,15 @@
+{
+  "target": "macos-arm64",
+  "stage": "offline-prelink-blocked",
+  "engine": {
+    "repository": "taylorjdawson/OpenEE64",
+    "branch": "codex/a2-gather-credit",
+    "commit": "7ee247d53f4ea62ec5ba29399f912d00447056f4"
+  },
+  "ai": {
+    "repository": "taylorjdawson/Empire-Earth-Age-of-AI",
+    "branch": "codex/a2-space-terrain",
+    "commit": "3196562597a44fb2e116d8d1e6b65935f9bcf810",
+    "upstream_base": "00166b3715e0dd40fb9b91caa3e5bdd9b4685e69"
+  }
+}

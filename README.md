@@ -14,6 +14,13 @@
   <img src="docs/images/readme-banner.webp" alt="Empire Earth in OpenEE64" width="100%"/>
 </p>
 
+## Apple Silicon fork
+
+[Project status](docs/age-of-ai/STATUS.md) · [Classic 1.0.7](docs/age-of-ai/BUILD_107.md) · [Pair the engine with Age of AI](docs/age-of-ai/PAIRING.md)
+
+The optional Mac AI port is still in development. The release links
+below belong to the original OpenEE64 project.
+
 ## Download
 | System | Latest release |
 |--------|----------------|

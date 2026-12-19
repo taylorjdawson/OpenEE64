@@ -2,6 +2,11 @@
 
 **Evidence review · 2026-12-18** · [Plan](README.md) · [Reproduction](CHECKS.md) · [Incidents](../investigations/README.md)
 
+**Two-repository development.** Start with the [checkout guide](PAIRING.md)
+and [source manifest](pair.json). Track native work in [#7](https://github.com/taylorjdawson/OpenEE64/issues/7).
+Use the [AI fork](https://github.com/taylorjdawson/Empire-Earth-Age-of-AI)
+for adapters and mod code. This engine fork owns the tested pair.
+
 **Classic AI 1.0.7 with optional local diagnostics.** Read the
 [build and test record](BUILD_107.md) before starting a run. Use one game
 per Mac and the same private package on both peers. Keep Stability 1.0.6
@@ -12,7 +17,7 @@ remain unverified.
 |---|---|---|
 | [A0 · #1](https://github.com/taylorjdawson/OpenEE64/issues/1) | [Source and tests](https://github.com/taylorjdawson/OpenEE64/tree/dbd81c9d4a9afb902ca04d455d0a88c069905a62) recovered. [Build report](A0.md) | Keep this classic baseline separate. Late-game takeoff and visual shoreline checks remain open. |
 | [A1 · #5](https://github.com/taylorjdawson/OpenEE64/issues/5) | [Combined source](https://github.com/taylorjdawson/OpenEE64/tree/d7593628fe92b0d88f5abd11466957158845258e) and [test record](BUILD_107.md) | Verify a new two-Mac match and a coordinated save and reload. |
-| [A2 · #2](https://github.com/taylorjdawson/OpenEE64/issues/2) | [Engine chains](https://github.com/taylorjdawson/OpenEE64/blob/f2d4f692618623cd7fe6969ea10104463d30d8cb/docs/age-of-ai/CHAINS.md) and [gather accounting](https://github.com/taylorjdawson/OpenEE64/tree/7ee247d53f4ea62ec5ba29399f912d00447056f4) published separately. | Port six UI adapters and resolve uncovered targets and fallback calls. Keep the strict gate enabled. |
+| [A2 · #7](https://github.com/taylorjdawson/OpenEE64/issues/7) | [Matched source and test results](PAIRING.md#results-and-next-work). Space terrain verified offline. | Trace transport unloading and ferrying. Keep the gate closed on remaining UI, target and fallback gaps. |
 | A3 · AoC behavior | Waiting on A1 and A2 | Verify module order, economy, transport, attacks and recovery after reload. |
 | [A4 · #3](https://github.com/taylorjdawson/OpenEE64/issues/3) | [Two-Mac protocol](https://github.com/taylorjdawson/OpenEE64/blob/6f5103f1f16a71d5d50e34fd45cd3ec7e93c9490/docs/age-of-ai/MULTIPLAYER.md) and [fixed trial](https://github.com/taylorjdawson/OpenEE64/blob/6bfde00df17f8ea7fa4ad3d1081b18a125909f4f/docs/age-of-ai/SYNC_OBSERVERS.md) | Independently pin content, settings, override order and builds before the PT 0–15 trial. Observer code is separate from 1.0.7. |
 | [Diagnostics · #4](https://github.com/taylorjdawson/OpenEE64/issues/4) | [Local launcher and instructions](https://github.com/taylorjdawson/OpenEE64/blob/d7593628fe92b0d88f5abd11466957158845258e/tools/macos107/Readme.txt) | Check paired coverage, long games and frame, tick and input latency with recording on and off. Keep uploads disabled. |
@@ -31,12 +36,13 @@ slot through #5 before launching a test.
 - **A0 and A1.** The Stability rebuild matched the previous package over
   408 common ticks on both maps. Opening comparisons only cover shared
   ticks. See [1.0.7](BUILD_107.md) for the separate candidate.
-- **A2.** The local AI probe at `ef6f39b8` and engine `7ee247d` matched
-  109 of 109 chains with zero ABI conflicts. Sanitizer fixtures covered
-  deposit and mining credits. The strict gate stopped before link with
-  six UI adapters, six uncovered targets and 579 called zero-body helpers.
-  The AI implementation is local. The fork branch contains the engine
-  entry and its tests. No A2 changes ship with the classic candidate.
+- **A2.** [Engine 7ee247d](https://github.com/taylorjdawson/OpenEE64/tree/7ee247d53f4ea62ec5ba29399f912d00447056f4) and
+  [AI 31965625](https://github.com/taylorjdawson/Empire-Earth-Age-of-AI/tree/3196562597a44fb2e116d8d1e6b65935f9bcf810)
+  matched 109 of 109 chains with zero ABI conflicts. Seven binding tests
+  and the accounting, treaty and space fixtures passed. The strict check
+  still stops before linking. See [the original inventory](https://github.com/taylorjdawson/OpenEE64/blob/70ff4c986d87cafe8e4a491fb31d0f7fca6e89f9/docs/age-of-ai/INVENTORY.md)
+  and [engine comparison](https://github.com/taylorjdawson/OpenEE64/blob/f2d4f692618623cd7fe6969ea10104463d30d8cb/docs/age-of-ai/CHAINS.md)
+  for the historical controls. No A2 changes ship with 1.0.7.
 - **A4 and diagnostics.** The separate observer branch passed 50 offline
   tests. PT 0–15 is a proposed short trial limited to supported messages.
   Summary recording uses 1,024-step blocks. A crash may lose the unfinished

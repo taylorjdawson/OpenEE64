@@ -10,6 +10,10 @@ the absolute path of that Python interpreter.
 
 ## Public checkout
 
+Use [the paired instructions](PAIRING.md) for current A2 work.
+
+### Historical baseline
+
 Check the remote owner before selecting a branch. For history comparisons
 use a clone with the relevant commits available. At the assessed revisions
 the counts were 78 and 13. The last command probes the Windows dependency
@@ -88,16 +92,11 @@ An exit code of 0 covers six fields over the common ticks only. Check
 duration and both end ticks. This opening comparison cannot prove a late
 paratrooper launch, visual correctness, AI state parity or LAN stability.
 
-## A2 · Proposed sequence after generator repair
+## A2 · Current fork pair
 
-Set `OPENEE64` and `AGE_OF_AI` to absolute paths of clean, pinned sources.
-This sequence still needs validation. Inspect target metadata and unresolved
-functions before attempting an AoC game.
-
-```sh
-(cd "$OPENEE64" && "$PY" -IB tools/xbuild.py game --game ee --target macos-arm64 -j 4 --incremental)
-(cd "$AGE_OF_AI" && OPENEE64="$OPENEE64" PY="$PY" OPENEE64_TARGET=macos-arm64 JOBS=4 sh scripts/build/openee64.sh)
-```
+Use [the pinned revisions and offline checks](PAIRING.md) on Apple Silicon.
+The strict check still blocks the module build. Keep the private game
+installation separate from these tests.
 
 For A3–A5, follow the [release matrix](README.md) and the
 [paired validation procedure](../investigations/README.md#shared-validation-procedure).

@@ -13,11 +13,10 @@ old saves as classic AI until migration has its own evidence.
   patch revisions, optional build target, test fixtures, compatibility
   checks and documentation. Keep development on fork branches. Upstream
   changes and public releases are separate decisions.
-- **AI source** — evaluate [Grille's native integration at 00166b3](https://github.com/Grille/Empire-Earth-Age-of-AI/tree/00166b3715e0dd40fb9b91caa3e5bdd9b4685e69).
-  This candidate postdates v0.2. Keep changes in a small reviewed patch
-  series or pin a separate AI fork if the changes grow. Avoid a loose
-  source copy or a moving dependency. A classic build should work offline
-  without the AI checkout.
+- **[Age of AI fork](https://github.com/taylorjdawson/Empire-Earth-Age-of-AI)** — native adapters, generator, mod behavior, configuration and tests.
+  Follow the [paired checkout guide](PAIRING.md) and [source manifest](pair.json).
+  Preserve the original [Grille base](https://github.com/Grille/Empire-Earth-Age-of-AI/tree/00166b3715e0dd40fb9b91caa3e5bdd9b4685e69)
+  for comparisons. Classic builds work offline without the AI checkout.
 - **Local machines** — each player supplies the game and converted data.
   Keep private test packages, saves, profiles, logs and raw evidence local.
   For any module distribution, review the pinned [GPLv3 and OpenEE64 exception](https://github.com/Grille/Empire-Earth-Age-of-AI/blob/00166b3715e0dd40fb9b91caa3e5bdd9b4685e69/LICENSE-EXCEPTION)
@@ -48,7 +47,7 @@ against the recorded patch set. Record the fork revision and fixture outcomes.
   graphics thread. Verify complete binding before draw, cleanup on partial
   failure and ordinary ground fallback. Check the resulting shoreline visually.
 
-### A1 · Upgrade the classic control (proposed 1.0.7)
+### A1 · Upgrade the classic control ([1.0.7 test record](BUILD_107.md))
 
 The mod's [minimum engine revision](https://github.com/Empire-Unearthed/OpenEE64/commit/2c0c792f26aa85ffca9c3c5a49cc3568796e946c)
 adds join synchronization. Evaluate [9a60716](https://github.com/Empire-Unearthed/OpenEE64/commit/9a60716f21e50d35fa4853d861a6694c535b6311),
@@ -70,14 +69,13 @@ original slots if available. Record missing private inputs explicitly.
 
 ### A2 · Build the optional module (proposed 1.1.0 alpha)
 
-The [generator](https://github.com/Grille/Empire-Earth-Age-of-AI/blob/00166b3715e0dd40fb9b91caa3e5bdd9b4685e69/scripts/build/gen_openee64.py#L293)
-imports Windows-only [undname.py](../../tools/undname.py) and expects
-Windows and Linux override metadata. The assessed Mac had only the arm64
-list. Generate from the selected target's actual exports with the engine's
-Itanium demangler. Check each overload and ABI signature. Fail the build
-on unresolved simulation functions. Regenerate outputs from source.
+The [fork generator](https://github.com/taylorjdawson/Empire-Earth-Age-of-AI/blob/3196562597a44fb2e116d8d1e6b65935f9bcf810/scripts/build/gen_openee64.py)
+now reads arm64 exports and marks from the selected engine. The matched
+pair still fails the strict check before linking. See [current evidence](PAIRING.md#results-and-next-work)
+and [#7](https://github.com/taylorjdawson/OpenEE64/issues/7). Regenerate from
+source and retest both checkouts when the interface changes.
 
-Bundle the native module, settings and personalities in the candidate app.
+After the strict check passes, bundle the native module, settings and personalities in the candidate app.
 Verify signing, loading, unloading and classic startup with the module
 absent on both Macs. Give experimental matches a distinct LAN identity.
 Leave optional chat models and graphics changes out of the first trial.

@@ -4,6 +4,14 @@ These instructions cover Age of AI and related macOS Art of Conquest work in
 `taylorjdawson/OpenEE64`. Keep changes on this fork. Get explicit approval
 before opening an upstream PR.
 
+The AI module lives in [a separate fork](https://github.com/taylorjdawson/Empire-Earth-Age-of-AI).
+Read [the paired checkout guide](docs/age-of-ai/PAIRING.md) before starting A2.
+Use [pair.json](docs/age-of-ai/pair.json) on engine `develop` to select both
+commits. Follow the AI fork's AGENTS.md there. Coordinate shared work on
+[OpenEE64 #7](https://github.com/taylorjdawson/OpenEE64/issues/7) and publish
+new tested pins with the handoff. Keep upstream contributions separate
+from fork-specific configuration.
+
 1. Read [current work](docs/age-of-ai/STATUS.md), then the relevant section of
    the [plan](docs/age-of-ai/README.md). For crash or LAN evidence, use the
    [incident index](docs/investigations/README.md). Check the branch, HEAD,
