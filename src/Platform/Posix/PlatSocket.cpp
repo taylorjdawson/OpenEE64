@@ -16,6 +16,8 @@
 #include <poll.h>
 #include <pthread.h>
 #include <stdio.h>
+#include <stdlib.h>
+#include <sys/stat.h>
 #include <string.h>
 #include <sys/socket.h>
 #include <sys/types.h>
@@ -143,6 +145,124 @@ void FromNative(const sockaddr_in& inAddress, PlatSockAddrIn* outAddress)
     outAddress->mAddress = inAddress.sin_addr.s_addr;
 }
 
+// TEST ONLY (macOS). The two peers keep the same logical game ports, even in
+// addresses compared by NPIMReceive. Each gets a private 16-port loopback block
+// for both TCP and UDP. Never let partial configuration fall back to the LAN.
+struct MPTest {
+    bool requested;
+    int local, peer;
+};
+
+const MPTest& TestNetwork()
+{
+    static const MPTest test = []() -> MPTest {
+#ifdef __APPLE__
+        const char* role = getenv("EE_TEST_MP_ROLE");
+        const char* port = getenv("EE_TEST_MP_PORT");
+        if (role || port) {
+            const char* ui = getenv("EE_TEST_UI");
+            struct stat info;
+            if (!role || (strcmp(role, "host") && strcmp(role, "client")) ||
+                !port || strlen(port) != 5 || !ui || !*ui || stat(ui, &info) || !S_ISDIR(info.st_mode))
+                return {true, 0, 0};
+            int base = 0;
+            for (const char* p = port; *p; ++p) {
+                if (*p < '0' || *p > '9')
+                    return {true, 0, 0};
+                base = base * 10 + *p - '0';
+            }
+            if (base < 40000 || base > 49000)
+                return {true, 0, 0};
+            fprintf(stderr, "EE_MP_LOOPBACK_V1 %s %d\n", role, base);
+            const bool host = strcmp(role, "host") == 0;
+            return {true, host ? base : base + 16, host ? base + 16 : base};
+        }
+#endif
+        return {false, 0, 0};
+    }();
+    return test;
+}
+
+int DenyTestSocket()
+{
+    tSocketError = PLAT_SOCK_EACCES;
+    return 0;
+}
+
+// Fixed game, transfer and lobby services. The remaining eight slots replace
+// port-zero binds (including the client's UDP reply address). Their actual
+// port numbers stay visible so that two simultaneous senders stay distinct.
+constexpr uint16_t kTestPorts[] = {33334, 33335, 33336, 33337, 33338, 33339, 8888, 8585};
+constexpr int kTestDynamic = sizeof(kTestPorts) / sizeof(kTestPorts[0]);
+constexpr int kTestBlock = 16;
+
+int TestPort(int port, int base)
+{
+    for (int i = 0; i < kTestDynamic; ++i)
+        if (port == kTestPorts[i])
+            return base + i;
+    return port >= base + kTestDynamic && port < base + kTestBlock ? port : 0;
+}
+
+bool TestAddress(sockaddr_in& address, int base)
+{
+    int index = ntohs(address.sin_port) - base;
+    if (!base || address.sin_addr.s_addr != htonl(INADDR_LOOPBACK) || index < 0 || index >= kTestBlock)
+        return false;
+    if (index < kTestDynamic)
+        address.sin_port = htons(kTestPorts[index]);
+    return true;
+}
+
+int BindTestSocket(int fd, int port)
+{
+    int base = TestNetwork().local;
+    int first = port ? TestPort(port, base) : base + kTestDynamic;
+    if (!base || !first)
+        return DenyTestSocket();
+    sockaddr_in local = {};
+#ifdef __APPLE__
+    local.sin_len = sizeof(local);
+#endif
+    local.sin_family = AF_INET;
+    local.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+    for (int n = first; n < base + kTestBlock; ++n) {
+        local.sin_port = htons(n);
+        if (bind(fd, reinterpret_cast<sockaddr*>(&local), sizeof(local)) == 0)
+            return 1;
+        if (port || errno != EADDRINUSE)
+            break;
+    }
+    return FailErrno();
+}
+
+// connect, sendto and listen can implicitly bind a wildcard socket. Bind it
+// ourselves first, or verify an explicit bind is already in this role's block.
+int EnsureTestBind(int fd)
+{
+    sockaddr_in local = {};
+    socklen_t length = sizeof(local);
+    if (getsockname(fd, reinterpret_cast<sockaddr*>(&local), &length))
+        return FailErrno();
+    if (!local.sin_port)
+        return BindTestSocket(fd, 0);
+    return TestAddress(local, TestNetwork().local) ? 1 : DenyTestSocket();
+}
+
+int TestDestination(int fd, sockaddr_in& address, bool datagram)
+{
+    int port = ntohs(address.sin_port);
+    // Both discovery protocols can ask for broadcast. Deliver a single
+    // unicast to the other process without ever enabling SO_BROADCAST.
+    if (datagram && address.sin_addr.s_addr == htonl(INADDR_BROADCAST) && (port == 8585 || port == 33334))
+        address.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+    int mapped = TestPort(port, TestNetwork().peer);
+    if (!TestNetwork().peer || !mapped || address.sin_addr.s_addr != htonl(INADDR_LOOPBACK))
+        return DenyTestSocket();
+    address.sin_port = htons(mapped);
+    return EnsureTestBind(fd);
+}
+
 // ---- readiness events
 
 struct Registration {
@@ -233,8 +353,17 @@ void Rearm(PlatSocket inSocket)
 
 }   // namespace
 
+#ifdef __APPLE__
+extern "C" int PlatSocketTestLoopback(void)
+{
+    return TestNetwork().local != 0;
+}
+#endif
+
 extern "C" int PlatSocketStartup(void)
 {
+    if (TestNetwork().requested && !TestNetwork().local)
+        return DenyTestSocket();
     return 1;
 }
 
@@ -250,6 +379,10 @@ extern "C" uint32_t PlatSocketLastError(void)
 
 extern "C" PlatSocket PlatSocketOpen(PlatSocketType inType)
 {
+    if (TestNetwork().requested && !TestNetwork().local) {
+        DenyTestSocket();
+        return PLAT_SOCKET_INVALID;
+    }
     int theSocket = socket(AF_INET, inType == PLAT_SOCKET_STREAM ? SOCK_STREAM : SOCK_DGRAM, 0);
     if (theSocket < 0) {
         FailErrno();
@@ -277,11 +410,18 @@ extern "C" int PlatSocketBind(PlatSocket inSocket, const PlatSockAddrIn* inAddre
 {
     sockaddr_in theAddress;
     ToNative(inAddress, theAddress);
+    if (TestNetwork().requested) {
+        if (theAddress.sin_addr.s_addr != htonl(INADDR_ANY) && theAddress.sin_addr.s_addr != htonl(INADDR_LOOPBACK))
+            return DenyTestSocket();
+        return BindTestSocket(Fd(inSocket), ntohs(theAddress.sin_port));
+    }
     return bind(Fd(inSocket), reinterpret_cast<sockaddr*>(&theAddress), sizeof(theAddress)) == 0 ? 1 : FailErrno();
 }
 
 extern "C" int PlatSocketListen(PlatSocket inSocket, int inBacklog)
 {
+    if (TestNetwork().requested && !EnsureTestBind(Fd(inSocket)))
+        return 0;
     if (inBacklog == PLAT_SOCKET_MAX_BACKLOG)
         inBacklog = SOMAXCONN;
     return listen(Fd(inSocket), inBacklog) == 0 ? 1 : FailErrno();
@@ -294,6 +434,11 @@ extern "C" PlatSocket PlatSocketAccept(PlatSocket inSocket, PlatSockAddrIn* outP
     int theSocket = accept(Fd(inSocket), reinterpret_cast<sockaddr*>(&theAddress), &theLength);
     int theError = errno;
     Rearm(inSocket);
+    if (theSocket >= 0 && TestNetwork().requested && !TestAddress(theAddress, TestNetwork().peer)) {
+        close(theSocket);
+        DenyTestSocket();
+        return PLAT_SOCKET_INVALID;
+    }
     if (theSocket < 0) {
         errno = theError;
         FailErrno();
@@ -317,6 +462,8 @@ extern "C" int PlatSocketConnect(PlatSocket inSocket, const PlatSockAddrIn* inAd
 {
     sockaddr_in theAddress;
     ToNative(inAddress, theAddress);
+    if (TestNetwork().requested && !TestDestination(Fd(inSocket), theAddress, false))
+        return 0;
     int theResult;
     do
         theResult = connect(Fd(inSocket), reinterpret_cast<sockaddr*>(&theAddress), sizeof(theAddress));
@@ -330,6 +477,8 @@ extern "C" int PlatSocketGetName(PlatSocket inSocket, PlatSockAddrIn* outAddress
     socklen_t theLength = sizeof(theAddress);
     if (getsockname(Fd(inSocket), reinterpret_cast<sockaddr*>(&theAddress), &theLength) != 0)
         return FailErrno();
+    if (TestNetwork().requested && theAddress.sin_port && !TestAddress(theAddress, TestNetwork().local))
+        return DenyTestSocket();
     FromNative(theAddress, outAddress);
     return 1;
 }
@@ -345,7 +494,7 @@ extern "C" int PlatSocketSetNonBlocking(PlatSocket inSocket, int inNonBlocking)
 
 extern "C" int PlatSocketSetBroadcast(PlatSocket inSocket, int inBroadcast)
 {
-    int theValue = inBroadcast ? 1 : 0;
+    int theValue = inBroadcast && !TestNetwork().requested ? 1 : 0;
     return setsockopt(Fd(inSocket), SOL_SOCKET, SO_BROADCAST, &theValue, sizeof(theValue)) == 0 ? 1 : FailErrno();
 }
 
@@ -512,6 +661,8 @@ extern "C" int32_t PlatSocketSendTo(PlatSocket inSocket, const void* inData, uin
 {
     sockaddr_in theAddress;
     ToNative(inTo, theAddress);
+    if (TestNetwork().requested && !TestDestination(Fd(inSocket), theAddress, true))
+        return -1;
     ssize_t theSent;
 #ifdef __APPLE__
     // port: macOS refuses a datagram to 255.255.255.255 (EHOSTUNREACH) where Windows sends it on the local network,
@@ -574,6 +725,11 @@ extern "C" int32_t PlatSocketRecvFrom(PlatSocket inSocket, void* outData, uint32
         FailErrno();
         return -1;
     }
+    if (TestNetwork().requested && !TestAddress(theAddress, TestNetwork().peer)) {
+        // Discard unrelated datagrams without presenting them to NPIM as a client.
+        tSocketError = PLAT_SOCK_EWOULDBLOCK;
+        return -1;
+    }
     FromNative(theAddress, outFrom);
     return static_cast<int32_t>(theRead);
 }
@@ -602,11 +758,25 @@ extern "C" int PlatSocketSelectEvent(PlatSocket inSocket, PlatEvent* inEvent, ui
 
 extern "C" int PlatSocketGetHostName(char* outName, uint32_t inSize)
 {
+    if (TestNetwork().requested) {
+        if (!TestNetwork().local || inSize < sizeof("localhost"))
+            return DenyTestSocket();
+        memcpy(outName, "localhost", sizeof("localhost"));
+        return 1;
+    }
     return gethostname(outName, inSize) == 0 ? 1 : FailErrno();
 }
 
 extern "C" uint32_t PlatSocketResolveIPv4(const char* inName, uint32_t* outAddresses, uint32_t inMax)
 {
+    if (TestNetwork().requested) {
+        if (TestNetwork().local && inMax && inName && (!strcmp(inName, "localhost") || !strcmp(inName, "127.0.0.1"))) {
+            outAddresses[0] = htonl(INADDR_LOOPBACK);
+            return 1;
+        }
+        tSocketError = PLAT_SOCK_HOST_NOT_FOUND;
+        return 0;
+    }
     addrinfo theHints;
     memset(&theHints, 0, sizeof(theHints));
     theHints.ai_family = AF_INET;
@@ -635,6 +805,12 @@ extern "C" uint32_t PlatSocketResolveIPv4(const char* inName, uint32_t* outAddre
 
 extern "C" int PlatSocketReverseLookup(uint32_t inAddress, char* outName, uint32_t inSize)
 {
+    if (TestNetwork().requested) {
+        if (inAddress == htonl(INADDR_LOOPBACK))
+            return PlatSocketGetHostName(outName, inSize);
+        tSocketError = PLAT_SOCK_HOST_NOT_FOUND;
+        return 0;
+    }
     sockaddr_in theAddress;
     memset(&theAddress, 0, sizeof(theAddress));
 #if defined(__APPLE__)
@@ -664,6 +840,15 @@ extern "C" void PlatSocketFormatIPv4(uint32_t inAddress, char* outText)
 
 extern "C" uint32_t PlatSocketGetAdapters(PlatNetAdapter* outAdapters, uint32_t inMax)
 {
+    if (TestNetwork().requested) {
+        if (!TestNetwork().local || !inMax)
+            return 0;
+        memset(outAdapters, 0, sizeof(*outAdapters));
+        memcpy(outAdapters->mDescription, "Loopback", sizeof("Loopback"));
+        outAdapters->mAddress = htonl(INADDR_LOOPBACK);
+        outAdapters->mNetmask = htonl(0xff000000u);
+        return 1;
+    }
     ifaddrs* theList = NULL;
     if (getifaddrs(&theList) != 0) {
         FailErrno();
