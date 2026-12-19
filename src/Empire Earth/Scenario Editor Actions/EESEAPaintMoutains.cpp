@@ -1,6 +1,7 @@
 // C:\EEX\Empire Earth\Scenario Editor Actions\EESEAPaintMoutains.cpp (file name inferred, the RTTI spelling: no __FILE__).
 // The "paint mountains" action that clears the units off the painted tiles: 0x1a86ff..0x1a8d3e (Virtual4, SetArea, the
 // deque back and std::sort COMDATs of its predicate). After EESEAPaintElevation.cpp, before EESEAPaintTerrain.cpp.
+#include "ee/EEModOverride.h"
 #include <windows.h>
 #include <mbstring.h>
 #include <stdio.h>
@@ -87,6 +88,8 @@ struct EESEAPaintMoutainsOrder {
 // FUNCTION: EXE 0x5a86ff
 // Removes every unit standing on each queued area's tiles (whole multi-part units, path points first, resources
 // emptied first) and redraws the minimap there
+// DEVIATION (Age of AI): editor undo observes this action around the stock operation.
+EE_OVERRIDABLE(simulation)
 void EESEAPaintMoutains::Virtual4()
 {
     EEMap* theMap = gWorld.mMap;

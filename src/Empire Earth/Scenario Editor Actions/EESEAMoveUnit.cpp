@@ -1,6 +1,7 @@
 // C:\EEX\Empire Earth\Scenario Editor Actions\EESEAMoveUnit.cpp (file name inferred: no __FILE__; RTTI class
 // EESEAMoveUnit). The unit tab's move action: 0x1a75e0..0x1a8284 (ctor and ??_G COMDATs, Virtual4, pick up / put down /
 // cancel, the vector<EESEAMoveUnitEntry> COMDATs). After EESEAMouseClick.cpp, before EESEAPaintArea.cpp.
+#include "ee/EEModOverride.h"
 #include <windows.h>
 #include <mbstring.h>
 #include <stdio.h>
@@ -100,6 +101,8 @@ EESEAMoveUnit::EESEAMoveUnit()
 // DEVIATION (AoC as a mod): Art of Conquest's text, in both games (Empire Earth.exe 0x597472): an airport's facing
 // through EEGetUnitFacingQuarter, which with no space map (a base game) is EEUCBuilding::GetUnitFacingQuarter's
 // answer; LoadCargo's wider argument list (its third argument 0: Empire Earth's load)
+// DEVIATION (Age of AI): editor undo observes this action around the stock operation.
+EE_OVERRIDABLE(simulation)
 void EESEAMoveUnit::Virtual4()
 {
     GEOrientation theOrientation;

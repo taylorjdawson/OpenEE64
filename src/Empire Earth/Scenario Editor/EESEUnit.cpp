@@ -4,6 +4,7 @@
 // the tab's ctor, the inline action ctors it refused, the members, and EEUIBuildWall's ctor COMDAT (first user: the
 // ctor) with the build modes' ??_Gs. After EESEUITechListBox.cpp, before EEUIFScenarioEditor.cpp (0x19cc39). Unit
 // flags: the exe module set.
+#include "ee/EEModOverride.h"
 #include <windows.h>
 #include <mbstring.h>
 #include <algorithm>
@@ -141,6 +142,14 @@ void EEPreviewWall(std::vector<EETileCoordinate>& inTiles, long inTechnology, lo
 void EEClearGateHighlights(EEPlayer* inPlayer, long inUnitType);  // 0x21176e: restores the colour of inPlayer's walls
 bool EEFindGateWall(const EETileCoordinate& inTile, long& ioDirection);  // 0x2116a2: a gate fits on inTile's wall
 void EEPreviewPlacement(const GE2DPoint& inLocation);  // 0x204aba (the ghost at the mouse)
+
+// DEVIATION: only editor previews share this entry. Main game placement stays separate.
+EE_OVERRIDABLE(simulation)
+void EEPreviewEditorPlacement(const GE2DPoint& inLocation)
+{
+    EEPreviewPlacement(inLocation);
+}
+
 extern unsigned long& gTexturePixelDepth;
 
 // The upgrade panel is a real 0x60-byte class (new at 0x59b976 in the tab's ctor); both its ctor counters
@@ -1062,7 +1071,7 @@ void EESEUnit::Update()
     if (!this->mPlacing && this->mMoveUnit == NULL)
         return;
     if (!this->mPlacingWall && !this->mPlacingGate)
-        EEPreviewPlacement(gMouse->mPosition);
+        EEPreviewEditorPlacement(gMouse->mPosition);
     else if (this->mPlacingWall) {
         std::vector<EETileCoordinate> theTiles;
         std::vector<GE2DPoint> thePoints;

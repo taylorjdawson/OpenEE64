@@ -140,7 +140,7 @@ extern EE_DATA GEFont* gU531938;                    // 0x531938
 #include "ee/EEMouse.h"
 #include "ee/EEModData.h"   // DEVIATION (AoC as a mod): EE_DATA, for the variables a native mod reads
 
-void EEPreviewPlacement(const GE2DPoint& inLocation);  // 0x204aba (EEGhostUnit.cpp: the ghost at the mouse)
+void EEPreviewEditorPlacement(const GE2DPoint& inLocation);
 
 // The mini map's size and the screen height: plain (non-folded) .rdata floats in the original (0x444f88, 0x44507c),
 // read by the ctor only (provisional names)
@@ -314,7 +314,7 @@ long EEUIFScenarioEditor::CopyData()
     }
     this->mMiniMap->SetDirty(true);
     this->mWasUIHidden = this->mIsUIHidden;
-    EEPreviewPlacement(gMouse->mPosition);
+    EEPreviewEditorPlacement(gMouse->mPosition);
     this->mTabGroups[sEditorTabs[this->mCurrentTab].mGroup]->Update();
     if (!sEditorTabs[this->mCurrentTab].mFullView
         && (!this->GetIsMouseCaptured() || sEditorTabs[this->mCurrentTab].mGroup == 1 || sEditorTabs[this->mCurrentTab].mGroup == 2))

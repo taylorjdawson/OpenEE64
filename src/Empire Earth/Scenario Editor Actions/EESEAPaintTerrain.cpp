@@ -1,6 +1,7 @@
 // C:\EEX\Empire Earth\Scenario Editor Actions\EESEAPaintTerrain.cpp (file name inferred: no __FILE__; RTTI class
 // EESEAPaintTerrain). The terrain painting action: 0x1a8d3e..0x1a9112 (PlantTerrainUnits, Virtual4, SetArea, the deque
 // _Growmap/iterator COMDATs). After EESEAPaintMoutains.cpp, before EESEAPlaceGate.cpp.
+#include "ee/EEModOverride.h"
 #include <windows.h>
 #include <mbstring.h>
 #include <stdio.h>
@@ -80,6 +81,13 @@
 #include "ee/EESEAPaintTerrain.h"
 #include "ee/EEModEvents.h"   // DEVIATION (mods): the mods' events
 
+// DEVIATION: allow the editor brush to restrict planting without changing ordinary placement tests.
+EE_OVERRIDABLE(simulation)
+bool EEEditorCanPlant(EEPlayer* inPlayer, long inType, long inX, long inY, bool inSkipPlayerChecks, long inIgnoreOwner)
+{
+    return EECanPlaceOnTile(inPlayer, inType, inX, inY, inSkipPlayerChecks, inIgnoreOwner);
+}
+
 // FUNCTION: EXE 0x5a8d3e
 // Scatters the terrain's ambient units (gaia) over the area's tiles at random, by its ambient chance, where they fit
 void EESEAPaintTerrain::PlantTerrainUnits(long inLeft, long inRight, long inTop, long inBottom)
@@ -103,7 +111,7 @@ void EESEAPaintTerrain::PlantTerrainUnits(long inLeft, long inRight, long inTop,
                 continue;
             EEUnitClass* theClass = gUnitClassTable[theUnitType];
             EEPlayer* thePlayer = gWorld.mPlayers[0];
-            if (EECanPlaceOnTile(thePlayer, theUnitType, x, y, 0, 0))
+            if (EEEditorCanPlant(thePlayer, theUnitType, x, y, 0, 0))
                 theClass->CreateUnit(x, y, thePlayer->mPlayerID, false, NULL);
         }
     }
@@ -112,6 +120,8 @@ void EESEAPaintTerrain::PlantTerrainUnits(long inLeft, long inRight, long inTop,
 // FUNCTION: EXE 0x5a8e6c
 // Paints each queued area with the terrain and texture (unless the terrain only adds ambient units), scatters its
 // ambient units, fixes cliffs and redraws the minimap
+// DEVIATION (Age of AI): editor undo observes this action around the stock operation.
+EE_OVERRIDABLE(simulation)
 void EESEAPaintTerrain::Virtual4()
 {
     EEMap* theMap = gWorld.mMap;

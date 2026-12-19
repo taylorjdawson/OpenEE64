@@ -654,7 +654,7 @@ EEUIFScenarioEditor::EEUIFScenarioEditor(UIManager* inManager)
 #include "ee/EESEEditorTab.h"
 #include "ee/EEMouse.h"
 
-void EEPreviewPlacement(const GE2DPoint& inLocation);  // 0x204aba (EEGhostUnit.cpp: the ghost at the mouse)
+void EEPreviewEditorPlacement(const GE2DPoint& inLocation);
 
 // FUNCTION: EXE 0x59e2d2
 // Creates the middle-button grab-scroll event, not grabbing and with no saved mouse-move event
@@ -806,7 +806,7 @@ long EEUIFScenarioEditor::CopyData()
     if (this->mPoll->Poll())
         this->mMiniMap->SetDirty(true);
     this->mWasUIHidden = this->mIsUIHidden;
-    EEPreviewPlacement(gMouse->mPosition);
+    EEPreviewEditorPlacement(gMouse->mPosition);
     this->mTabGroups[sEditorTabs[this->mCurrentTab].mGroup]->Update();
     if (!sEditorTabs[this->mCurrentTab].mFullView
         && (!this->GetIsMouseCaptured() || sEditorTabs[this->mCurrentTab].mGroup == 1 || sEditorTabs[this->mCurrentTab].mGroup == 2))

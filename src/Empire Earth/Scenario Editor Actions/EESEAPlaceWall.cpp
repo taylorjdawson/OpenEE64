@@ -2,6 +2,7 @@
 // EESEAPlaceWall; its ctor/??_G are emitted by EESEUnit.cpp). The wall placement action: 0x1aa0d1..0x1aa70e (Virtual4,
 // the entry ctor, Virtual0C, the vector<EESEAPlaceWallEntry> COMDATs). After EESEAPlaceUnit.cpp, before
 // EESEAQuickSaveLoad.cpp.
+#include "ee/EEModOverride.h"
 #include <windows.h>
 #include <mbstring.h>
 #include <stdio.h>
@@ -80,6 +81,8 @@
 
 // FUNCTION: EXE 0x5aa0d1
 // Lays out each queued wall line for its player (EEPlanWall) and releases the wall's unit media
+// DEVIATION (Age of AI): editor undo observes this action around the stock operation.
+EE_OVERRIDABLE(simulation)
 void EESEAPlaceWall::Virtual4()
 {
     std::vector<EEUnit*> theWalls;

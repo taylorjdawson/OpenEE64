@@ -395,6 +395,7 @@ public:
     void RemoveSight(EEPlayer* inPlayer, float inX, float inY, float inRadius, bool inShared);
     void Initialize();                      // 0x11c9a3 (the ctors' common part)
     void AddSight(EEPlayer* inPlayer, float inX, float inY, float inRadius, bool inShared);
+    void PaintEditorColors(long inLeft, long inRight, long inTop, long inBottom, long inCliff);
     void PaintTerrainRect(long inLeft, long inRight, long inTop, long inBottom, long inTerrain, long inCliff);  // 0x11d2a2
     void SetCliffColorSets(long inLeft, long inRight, long inTop, long inBottom, long inCliff);  // 0x11d433 (cliff colours)
     void RemoveFlatCliffs(unsigned long inLeft, unsigned long inRight, unsigned long inBottom, unsigned long inTop);  // 0x11dbf1

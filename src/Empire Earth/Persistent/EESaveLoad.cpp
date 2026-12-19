@@ -318,6 +318,8 @@ long LoadIntoGame(FSFileSpec& inFile, bool inArg, EEGameState& ioState);  // 0x1
 // FUNCTION: EXE 0x54cf33
 // Validates and loads a saved game file with the sound muted (multiplayer reload or into the game state),
 // optionally resuming the graphics after; returns 9 when the file is not a valid save
+// DEVIATION (Age of AI): editor undo observes this action around the stock operation.
+EE_OVERRIDABLE(simulation)
 long LoadSavedGameFile(FSFileSpec& inFile, bool inArg2, bool inQuiet, bool inResumeGraphics)
 {
     UString theUnused;

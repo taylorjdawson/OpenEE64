@@ -2,6 +2,7 @@
 // EESEAPaintElevation; its vtable/ctor/??_G are emitted by EEUIFSEPaintElevation.cpp). The elevation painting action:
 // 0x1a830a..0x1a86ff (Virtual4, SetArea, the deque<EESEAPaintRegion> back/_Growmap COMDATs). After EESEAPaintArea.cpp,
 // before EESEAPaintMoutains.cpp.
+#include "ee/EEModOverride.h"
 #include <windows.h>
 #include <mbstring.h>
 #include <stdio.h>
@@ -92,6 +93,8 @@ static const float kSEAPEHillLimit = 1.6329931f;     // 0x445988 (provisional na
 // FUNCTION: EXE 0x5a830a
 // Raises each queued area as the elevation tab's buttons say (a plateau at the level, rough hills at 4x, or flat
 // ground), fixes its cliffs and redraws the minimap; tells the effects about the last area only
+// DEVIATION (Age of AI): editor undo observes this action around the stock operation.
+EE_OVERRIDABLE(simulation)
 void EESEAPaintElevation::Virtual4()
 {
     EEMap* theMap = gWorld.mMap;

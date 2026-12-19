@@ -2,6 +2,7 @@
 // EESEAPaintArea). The editor's area painting action: 0x1a8284..0x1a830a (Virtual4, SetCorner; the ctor is emitted by
 // its first user). After EESEAMoveUnit.cpp's template COMDATs (..0x1a8284), before EESEAPaintElevation's Virtual4.
 // Unit flags: the exe module set.
+#include "ee/EEModOverride.h"
 #include <windows.h>
 #include <mbstring.h>
 #include <algorithm>
@@ -53,6 +54,8 @@
 
 // FUNCTION: EXE 0x5a8284
 // Highlights the dragged rectangle as the editor's paint area
+// DEVIATION (Age of AI): editor undo observes this action around the stock operation.
+EE_OVERRIDABLE(simulation)
 void EESEAPaintArea::Virtual4()
 {
     gUIManager->mScenarioEditorForm->SetPaintArea(this->mR0C);

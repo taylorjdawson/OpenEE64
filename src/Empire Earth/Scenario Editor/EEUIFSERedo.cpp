@@ -1,6 +1,7 @@
 // C:\EEX\Empire Earth\Scenario Editor\EEUIFSERedo.cpp (file name inferred: no __FILE__; RTTI class EEUIFSERedo). The
 // editor's Redo button and its action: 0x1a4cbb..0x1a4dbe. After EEUIFSERBBrush (..0x1a4cbb), before EEUIFSEUndo's ctor at 0x1a4dbe.
 // Unit flags: the exe module set.
+#include "ee/EEModOverride.h"
 #include <windows.h>
 #include <mbstring.h>
 #include <algorithm>
@@ -78,6 +79,8 @@ void EEUIFSERedo::ButtonUp()
 
 // FUNCTION: EXE 0x5a4db3
 // Redoes the last undone editor change
+// DEVIATION (Age of AI): editor undo observes this action around the stock operation.
+EE_OVERRIDABLE(simulation)
 void EEARedo::Virtual4()
 {
     gUserInterface->Redo();
