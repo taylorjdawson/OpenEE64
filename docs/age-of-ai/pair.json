@@ -8,8 +8,8 @@
   },
   "ai": {
     "repository": "taylorjdawson/Empire-Earth-Age-of-AI",
-    "branch": "codex/a2-space-terrain",
-    "commit": "3196562597a44fb2e116d8d1e6b65935f9bcf810",
+    "branch": "codex/a2-integration",
+    "commit": "bf16aced64ba232ec0e208f15e37e97c0ef56da6",
     "upstream_base": "00166b3715e0dd40fb9b91caa3e5bdd9b4685e69"
   }
 }

@@ -9,7 +9,7 @@ runs separately and keeps its original AI.
 | Repository | Responsibility | Starting point |
 |---|---|---|
 | [OpenEE64](https://github.com/taylorjdawson/OpenEE64) | Engine, native AoC, extension points, diagnostics, packaging, LAN validation and the tested pair | `develop` for coordination, [engine source](https://github.com/taylorjdawson/OpenEE64/tree/7ee247d53f4ea62ec5ba29399f912d00447056f4) for this test |
-| [Empire Earth: Age of AI](https://github.com/taylorjdawson/Empire-Earth-Age-of-AI) | Computer strategies, unit behavior, settings, native adapters, generator and AI fixtures | `main` for orientation, [Mac source](https://github.com/taylorjdawson/Empire-Earth-Age-of-AI/tree/3196562597a44fb2e116d8d1e6b65935f9bcf810) for this test |
+| [Empire Earth: Age of AI](https://github.com/taylorjdawson/Empire-Earth-Age-of-AI) | Computer strategies, unit behavior, settings, native adapters, generator and AI fixtures | `main` for orientation, [Mac source](https://github.com/taylorjdawson/Empire-Earth-Age-of-AI/tree/bf16aced64ba232ec0e208f15e37e97c0ef56da6) for this test |
 
 The AI generator reads marks and exports from the selected engine build.
 Its C++ adapters translate those calls for the mod. Changing either side
@@ -25,7 +25,7 @@ existing worktrees before reusing them. Set PY to an absolute executable.
 
 ```sh
 git clone --branch codex/a2-gather-credit https://github.com/taylorjdawson/OpenEE64.git OpenEE64
-git clone --branch codex/a2-space-terrain https://github.com/taylorjdawson/Empire-Earth-Age-of-AI.git AgeOfAI
+git clone --branch codex/a2-integration https://github.com/taylorjdawson/Empire-Earth-Age-of-AI.git AgeOfAI
 export OPENEE64="$PWD/OpenEE64" AI="$PWD/AgeOfAI" OPENEE64_TARGET=macos-arm64
 git -C "$OPENEE64" show origin/develop:docs/age-of-ai/pair.json > pair.json
 "$PY" -IB - <<'PY'
@@ -73,33 +73,40 @@ The handoff commit has identical code and the exact revision expected by
 the integration test. Require the A1 comparison to pass before using its
 output. Never substitute the latest inventory for the reference.
 
-Follow [the paired build commands](https://github.com/taylorjdawson/Empire-Earth-Age-of-AI/blob/3196562597a44fb2e116d8d1e6b65935f9bcf810/docs/handoffs/a2-treaty-income.md#reproduce-in-isolated-checkouts)
+Follow [the paired build commands](https://github.com/taylorjdawson/Empire-Earth-Age-of-AI/blob/bf16aced64ba232ec0e208f15e37e97c0ef56da6/docs/handoffs/a2-treaty-income.md#reproduce-in-isolated-checkouts)
 with the selected OPENEE64 and AI sources. Build the engine and run the
 generator before the treaty fixture. A fresh AI checkout lacks the
 generated headers that fixture includes. A2_READER points to the
 separate inventory checkout at `70ff4c986d87cafe8e4a491fb31d0f7fca6e89f9`.
 A2_CONTROL points to the comparison clone's `build/chains-inventory.json`.
-Keep generated output private. Run `tests/space_terrain.py` alongside
-`tests/treaty_income.py`. Check that all seven generator tests actually
-ran with the arm64 environment and none were skipped.
+Keep generated output private. Once the engine and control are prepared,
+run the [integrated checks](https://github.com/taylorjdawson/Empire-Earth-Age-of-AI/blob/bf16aced64ba232ec0e208f15e37e97c0ef56da6/docs/handoffs/a2-integration.md#reproduce)
+from the AI root. Confirm all eight binding tests ran without skips.
 
 ## Results and next work
 
-Fresh clones matched both pins. The host credit and treaty fixtures passed
-after generation using the existing pinned arm64 engine build. All 55 AI translation units
-compiled to intermediate code, with 109 of 109 matching override references
-and zero ABI conflicts. The [terrain change](https://github.com/taylorjdawson/Empire-Earth-Age-of-AI/commit/631df49c1b895c68915b73795c02aff5b94d44a4)
-removed the zero result for space terrain. The fixture checked 256 terrain
-codes and a missing tile for map generation and both dock types. The
-inventory confirmed both callers and one fewer called stub (579 to 578).
-These are synthetic and static checks. Live dock placement remains untested.
+The published AI checkout uses the existing pinned arm64 host and AoC
+build. Host accounting and exports, eight binding tests, ten offline
+fixtures and four repository checks passed. All 55 AI translation units
+compiled to intermediate code. The six previously uncovered targets
+now have implementations. All 117 override references matched with
+zero ABI conflicts.
 
-The strict arm64 `--check` exited 1 with six unbound UI adapters, six
-uncovered targets, 578 called zero bodies, 186 called failed installers
-and two manual fallbacks. An arbitrary error is not this expected result.
-Keep the gate enabled. Start with transport unloading and ferrying in #7.
-Track UI adapters separately. Once linking succeeds, test AoC activation
-and override order before considering gameplay, save/reload or paired LAN.
+The strict arm64 `--check` exited 1 before linking. The unbound adapter
+`ui_control_vtable_copy` needs native pane clipping. Calls remain to 560
+placeholder functions and 180 unavailable installers, down from 578
+and 186. The historical reader reports two additional names by construction.
+The current gate checks the attack and formation paths in compiled code,
+and the fixtures exercise both. Keep the strict check enabled.
+
+Use the [next assignments](https://github.com/taylorjdawson/Empire-Earth-Age-of-AI/blob/bf16aced64ba232ec0e208f15e37e97c0ef56da6/docs/handoffs/a2-integration.md#next-split)
+to divide the 13 missing functions and nine installers called directly
+from AI files among diplomacy, transports, economy and combat. These are
+subsets of the full totals. Track engine, test, UI and other callers too.
+Reserve game use on #5 only after linking. Check activation order with AoC,
+formation placement, ferry retries, idle goal replacement, combat and
+population after reload before attempting paired LAN. No loading,
+gameplay, save/reload, LAN or other platform results for this checkpoint.
 
 ## Handoff and upstream work
 
