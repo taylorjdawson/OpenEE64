@@ -9,7 +9,7 @@
   "ai": {
     "repository": "taylorjdawson/Empire-Earth-Age-of-AI",
     "branch": "codex/a2-integration",
-    "commit": "bf16aced64ba232ec0e208f15e37e97c0ef56da6",
+    "commit": "c9274230d8f0083cbbb8c4a1909433f1c8145c91",
     "upstream_base": "00166b3715e0dd40fb9b91caa3e5bdd9b4685e69"
   }
 }

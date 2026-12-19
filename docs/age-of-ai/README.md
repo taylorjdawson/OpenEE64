@@ -69,7 +69,7 @@ original slots if available. Record missing private inputs explicitly.
 
 ### A2 · Build the optional module (proposed 1.1.0 alpha)
 
-The [fork generator](https://github.com/taylorjdawson/Empire-Earth-Age-of-AI/blob/bf16aced64ba232ec0e208f15e37e97c0ef56da6/scripts/build/gen_openee64.py)
+The [fork generator](https://github.com/taylorjdawson/Empire-Earth-Age-of-AI/blob/c9274230d8f0083cbbb8c4a1909433f1c8145c91/scripts/build/gen_openee64.py)
 now reads arm64 exports and marks from the selected engine. The matched
 pair still fails the strict check before linking. See [current evidence](PAIRING.md#results-and-next-work)
 and [#7](https://github.com/taylorjdawson/OpenEE64/issues/7). Regenerate from

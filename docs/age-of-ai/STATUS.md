@@ -17,7 +17,7 @@ remain unverified.
 |---|---|---|
 | [A0 · #1](https://github.com/taylorjdawson/OpenEE64/issues/1) | [Source and tests](https://github.com/taylorjdawson/OpenEE64/tree/dbd81c9d4a9afb902ca04d455d0a88c069905a62) recovered. [Build report](A0.md) | Keep this classic baseline separate. Late-game takeoff and visual shoreline checks remain open. |
 | [A1 · #5](https://github.com/taylorjdawson/OpenEE64/issues/5) | [Combined source](https://github.com/taylorjdawson/OpenEE64/tree/d7593628fe92b0d88f5abd11466957158845258e) and [test record](BUILD_107.md) | Verify a new two-Mac match and a coordinated save and reload. |
-| [A2 · #7](https://github.com/taylorjdawson/OpenEE64/issues/7) | [117 matched overrides](PAIRING.md#results-and-next-work). Strict check blocks linking. | Claim one [AI work area](https://github.com/taylorjdawson/Empire-Earth-Age-of-AI/blob/bf16aced64ba232ec0e208f15e37e97c0ef56da6/docs/handoffs/a2-integration.md#next-split). Track native UI clipping and the remaining non-AI calls separately. |
+| [A2 · #7](https://github.com/taylorjdawson/OpenEE64/issues/7) | [122 matched overrides](PAIRING.md#results-and-next-work). Strict check blocks linking. | Start with the [visibility filter and six other direct AI calls](https://github.com/taylorjdawson/Empire-Earth-Age-of-AI/blob/c9274230d8f0083cbbb8c4a1909433f1c8145c91/docs/handoffs/a2-integration.md#next-split). Track clipping and other mod callers separately. |
 | A3 · AoC behavior | Waiting on A1 and A2 | Verify module order, economy, transport, attacks and recovery after reload. |
 | [A4 · #3](https://github.com/taylorjdawson/OpenEE64/issues/3) | [Two-Mac protocol](https://github.com/taylorjdawson/OpenEE64/blob/6f5103f1f16a71d5d50e34fd45cd3ec7e93c9490/docs/age-of-ai/MULTIPLAYER.md) and [fixed trial](https://github.com/taylorjdawson/OpenEE64/blob/6bfde00df17f8ea7fa4ad3d1081b18a125909f4f/docs/age-of-ai/SYNC_OBSERVERS.md) | Independently pin content, settings, override order and builds before the PT 0–15 trial. Observer code is separate from 1.0.7. |
 | [Diagnostics · #4](https://github.com/taylorjdawson/OpenEE64/issues/4) | [Local launcher and instructions](https://github.com/taylorjdawson/OpenEE64/blob/d7593628fe92b0d88f5abd11466957158845258e/tools/macos107/Readme.txt) | Check paired coverage, long games and frame, tick and input latency with recording on and off. Keep uploads disabled. |
@@ -37,11 +37,11 @@ slot through #5 before launching a test.
   408 common ticks on both maps. Opening comparisons only cover shared
   ticks. See [1.0.7](BUILD_107.md) for the separate candidate.
 - **A2.** [Engine 7ee247d](https://github.com/taylorjdawson/OpenEE64/tree/7ee247d53f4ea62ec5ba29399f912d00447056f4) and
-  [AI bf16aced](https://github.com/taylorjdawson/Empire-Earth-Age-of-AI/tree/bf16aced64ba232ec0e208f15e37e97c0ef56da6)
-  matched 117 of 117 chains with zero ABI conflicts. Host accounting,
-  eight binding tests, ten offline fixtures and four project checks passed.
-  The strict check reports one unbound UI adapter, 560 called placeholder
-  functions and 180 called failed installers. No live A2 test ran.
+  [AI c9274230](https://github.com/taylorjdawson/Empire-Earth-Age-of-AI/tree/c9274230d8f0083cbbb8c4a1909433f1c8145c91)
+  matched 122 of 122 chains with zero ABI conflicts. Host accounting,
+  ten binding tests, fifteen offline fixtures and four project checks passed.
+  The strict check reports one unbound UI adapter, 547 called placeholder
+  functions and 174 called failed installers. No live A2 test ran.
   See [the original inventory](https://github.com/taylorjdawson/OpenEE64/blob/70ff4c986d87cafe8e4a491fb31d0f7fca6e89f9/docs/age-of-ai/INVENTORY.md)
   and [engine comparison](https://github.com/taylorjdawson/OpenEE64/blob/f2d4f692618623cd7fe6969ea10104463d30d8cb/docs/age-of-ai/CHAINS.md)
   for the historical controls. No A2 changes ship with 1.0.7.
