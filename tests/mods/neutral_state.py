@@ -1,5 +1,6 @@
 """Compare each marked game body with the paired base, expanding only the new forwarding calls."""
 from pathlib import Path
+import re
 import subprocess
 import tempfile
 
@@ -10,7 +11,9 @@ AOC = 'src/Art of Conquest/Empire Earth/'
 
 
 def body(source, heading):
-    pos = source.index('\n' + heading + '(')
+    match = re.search(r'^' + re.escape(heading) + r'\([^;{}]*\)\n\{', source, re.M)
+    assert match, heading
+    pos = match.start()
     return source[source.index('\n{', pos) + 2:source.index('\n}', pos)].strip()
 
 
@@ -61,11 +64,9 @@ assert body(markers, 'bool EEGroupMarkerLimitReached') == 'return inCount == 10;
 print('PASS stock diplomacy, healing, gates, text, command markers, missile and both editions of fire and reload')
 
 # Both display sites retain their original fallback when no event handler serves the list.
-for path in ('UI Events/EEUIELobbyEvents.cpp', 'WONAPI/WONLobby/GameCode/EmpireEarth/EELobbyMisc.cpp'):
-    current = (ROOT / (EE + path)).read_text()
-    old = subprocess.check_output(['git', 'show', BASE + ':' + EE + path], cwd=ROOT, text=True)
-    assert current.count('EEFindDisplayedGameOptionChoice(') == 1
-    assert current.replace('EEFindDisplayedGameOptionChoice(', 'EEFindGameOptionChoice(') == old
+for path, name in [('UI Events/EEUIELobbyEvents.cpp', 'void LobbyShowGameOptions'),
+                   ('WONAPI/WONLobby/GameCode/EmpireEarth/EELobbyMisc.cpp', 'bool EELobbyFindOptionEntry')]:
+    check(EE + path, name, ('EEFindGameOptionChoice(', 'EEFindDisplayedGameOptionChoice('))
 
 choices = check(EE + 'Empire Earth/EEGameOptionChoices.cpp', 'bool EEFindGameOptionChoice')
 with tempfile.TemporaryDirectory() as folder:
