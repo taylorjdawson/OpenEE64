@@ -1163,6 +1163,19 @@ static void ShowEconomy(UIForm* inForm, const GEColor& inColor, unsigned long in
 }
 
 // FUNCTION: EXE 0x5e50f4
+// A summary can have no player samples or refer to an epoch beyond this game's chain.
+// Bound the displayed interval before subtracting unsigned indices. Keep any added columns.
+static unsigned long PGSEpochSpan(unsigned long& ioFirst, unsigned long inLast, long inEpochCount)
+{
+    if (inEpochCount <= 0)
+        return 0;
+    if (inLast >= (unsigned long)inEpochCount)
+        inLast = (unsigned long)inEpochCount - 1;
+    if (ioFirst > inLast)
+        ioFirst = inLast;
+    return inLast - ioFirst + 1;
+}
+
 // Lays out the epoch tab's bars and labels across the epochs reached, each bar labelled with the player's time of
 // reaching that epoch
 static void ShowEpochs(UIForm* inForm, const GEColor& inColor, unsigned long inPlayer)
@@ -1180,9 +1193,11 @@ static void ShowEpochs(UIForm* inForm, const GEColor& inColor, unsigned long inP
     theGraph = theLineGraph->GetGraphAt(0x0c);
     EEPGSFormManager* theManager = static_cast<EEPGSFormManager*>(inForm->GetFormManager());
     float theRight = theDesign.GetLeft() + theDesign.GetWidth() * 945.0f / inForm->GetDesignedWidth();
-    unsigned long theCount = theManager->mLastTime - theManager->mFirstTime + 1;
-    float theStep = (theRight - theLeft) / theCount;
     unsigned long theFirst = theManager->mFirstTime;
+    unsigned long theCount = PGSEpochSpan(theFirst, theManager->mLastTime, gEpochCount);
+    if (theCount == 0)
+        return;
+    float theStep = (theRight - theLeft) / theCount;
     for (unsigned long i = 0; i < theCount; i++) {
         // DEVIATION (AoC as a mod, the epochs are a chain): the column's bar and title, past the form's columns too, each
         // naming its epoch (PGSEpochBar, PGSEpochTitle, above)
