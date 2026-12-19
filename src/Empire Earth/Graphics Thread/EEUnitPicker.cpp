@@ -588,10 +588,10 @@ void EEUnitPicker::AddUnit(EEUnit* inUnit, const GETransformation& inTransformat
 {
     EEUnitClass* theClass = inUnit->mUnitClass;
     EEComplexUnit* theComplexUnit = inUnit->GetComplexUnit();
-    EEUnitPickerEntry& theEntry = this->mEntries[this->mCount];
     if (!(this->mCount < this->mCapacity) || !(inPixelSize >= kMinPickPixelSize) || theClass->mUnitType == kUnitTypePathPoint ||
         (!gFreeCamera && (theClass->mCategory == kUnitCategoryAmbient || (theClass->mIsProjectile && !theClass->HasRole(kUnitRolePlayerMissile)))))   // DEVIATION (AoC as a mod): the role player_missile (Art of Conquest named its unit type)
         return;
+    EEUnitPickerEntry& theEntry = this->mEntries[this->mCount];
     inUnit->Reference();
     theEntry.mUnit = inUnit;
     if (theComplexUnit != NULL) {
