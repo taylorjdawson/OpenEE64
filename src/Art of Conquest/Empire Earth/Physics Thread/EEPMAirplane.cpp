@@ -24,6 +24,7 @@
 #include "ee/EEDatabaseTables.h"
 #include "ee/EEUGAttackUnit.h"
 #include "ee/EEEffectManager.h"
+#include "ee/EEAircraftEffects.h"
 #include "ee/EEGraphicObject.h"
 #include "ee/EEPhysicsModel.h"
 
@@ -116,7 +117,7 @@ void EEPMAirplane::Step2(EEComplexUnit* inUnit)
             inUnit->SetAnimation(5, -1, 0);
             if (theTile->GetHeight() < 0.0f && inUnit->mUnitClass->mSplashEffect) {
                 GE3DPoint theSplash(theNew.GetX(), theNew.GetY(), 0.0f);
-                gEffectManager->CreatePlacedEffect(theSplash, inUnit->mUnitClass->mSplashEffect, NULL);
+                EEAirplaneCrashSplash(gEffectManager, theSplash, inUnit->mUnitClass->mSplashEffect);
             }
         }
     } else {
@@ -130,7 +131,7 @@ void EEPMAirplane::Step2(EEComplexUnit* inUnit)
         inUnit->SetVelocity(0.0f);
         if (theTile->GetHeight() >= 0.0f) {
             if (inUnit->mUnitClass->mDeathEffect)
-                gEffectManager->CreateUnitEffect(inUnit, inUnit->mUnitClass->mDeathEffect, NULL, 0, 0, 0);
+                EEAirplaneCrashEffect(gEffectManager, inUnit, inUnit->mUnitClass->mDeathEffect);
             if (inUnit->mUnitClass->mShellHoleEffect)
                 EEPlaceImpactDecal(inUnit, theNew);
         }

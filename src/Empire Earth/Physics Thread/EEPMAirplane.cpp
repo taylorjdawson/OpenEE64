@@ -25,6 +25,7 @@
 #include "ee/EEDatabaseTables.h"
 #include "ee/EEUGAttackUnit.h"
 #include "ee/EEEffectManager.h"
+#include "ee/EEAircraftEffects.h"
 #include "ee/EEGraphicObject.h"
 #include "ee/EEPhysicsModel.h"
 #include "ee/EEModOverride.h"   // DEVIATION (AoC as a mod): the mark EE_OVERRIDABLE
@@ -268,6 +269,19 @@ double EEPMAirplane::ComputePitch(EEComplexUnit* inUnit, float inValue)
     return inValue;
 }
 
+// DEVIATION (Age of AI): allow another producer to supply these effects. Creating one assigns a handle.
+EE_OVERRIDABLE(simulation)
+long EEAirplaneCrashEffect(EEEffectManager* inManager, EEUnit* inUnit, EEGraphicEffect* inEffect)
+{
+    return inManager->CreateUnitEffect(inUnit, inEffect, NULL, 0, 0, 0);
+}
+
+EE_OVERRIDABLE(simulation)
+long EEAirplaneCrashSplash(EEEffectManager* inManager, GE3DPoint& inPoint, EEGraphicEffect* inEffect)
+{
+    return inManager->CreatePlacedEffect(inPoint, inEffect, NULL);
+}
+
 #ifndef EE_AOC   // Art of Conquest: Empire Earth/Physics Thread/EEPMAirplane.cpp
 // NEAR: register/slot allocation (class pointer in ebx), store order
 // FUNCTION: EE 0x54b540
@@ -360,7 +374,7 @@ void EEPMAirplane::Step2(EEComplexUnit* inUnit)
             inUnit->SetAnimation(5, -1, 0);
             if (theTile->GetHeight() < 0.0f && inUnit->mUnitClass->mSplashEffect) {
                 GE3DPoint theSplash(theNew.GetX(), theNew.GetY(), 0.0f);
-                gEffectManager->CreatePlacedEffect(theSplash, inUnit->mUnitClass->mSplashEffect, NULL);
+                EEAirplaneCrashSplash(gEffectManager, theSplash, inUnit->mUnitClass->mSplashEffect);
             }
         }
     } else {
@@ -373,7 +387,7 @@ void EEPMAirplane::Step2(EEComplexUnit* inUnit)
     if (theNew.GetZ() < theTile->GetHeight()) {
         inUnit->SetVelocity(0.0f);
         if (theTile->GetHeight() >= 0.0f && inUnit->mUnitClass->mDeathEffect)
-            gEffectManager->CreateUnitEffect(inUnit, inUnit->mUnitClass->mDeathEffect, NULL, 0, 0, 0);
+            EEAirplaneCrashEffect(gEffectManager, inUnit, inUnit->mUnitClass->mDeathEffect);
     }
     long theTileX;
     long theTileY;
