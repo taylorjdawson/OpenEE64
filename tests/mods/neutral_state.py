@@ -1,6 +1,7 @@
 """Compare each marked game body with the paired base, expanding only the new forwarding calls."""
 from pathlib import Path
 import subprocess
+import tempfile
 
 ROOT = Path(__file__).resolve().parents[2]
 BASE = '976a9e1846b19c93db379f65322ae08efc646930'
@@ -58,3 +59,50 @@ markers = check(EE + 'Communications/EEClient.cpp', 'void EESendGroupCommand',
 assert 'EE_OVERRIDABLE(simulation)\nbool EEGroupMarkerLimitReached(' in markers
 assert body(markers, 'bool EEGroupMarkerLimitReached') == 'return inCount == 10;'
 print('PASS stock diplomacy, healing, gates, text, command markers, missile and both editions of fire and reload')
+
+# Both display sites retain their original fallback when no event handler serves the list.
+for path in ('UI Events/EEUIELobbyEvents.cpp', 'WONAPI/WONLobby/GameCode/EmpireEarth/EELobbyMisc.cpp'):
+    current = (ROOT / (EE + path)).read_text()
+    old = subprocess.check_output(['git', 'show', BASE + ':' + EE + path], cwd=ROOT, text=True)
+    assert current.count('EEFindDisplayedGameOptionChoice(') == 1
+    assert current.replace('EEFindDisplayedGameOptionChoice(', 'EEFindGameOptionChoice(') == old
+
+choices = check(EE + 'Empire Earth/EEGameOptionChoices.cpp', 'bool EEFindGameOptionChoice')
+with tempfile.TemporaryDirectory() as folder:
+    test = Path(folder) / 'choices.cpp'
+    test.write_text('''
+#include <cassert>
+#include <cstddef>
+enum EEGameOptionChoice { kEEChoiceUnitLimit, kEEChoiceMapSize };
+constexpr int kModEventUnitLimitStep = 0, kWorldUnitLimit = 26, kUnitLimitStep = 50;
+int* gModHandlers[1];
+struct { long low = 50, high = 275; long GetLongValue(long) { return low; }
+         long GetLongValue2(long) { return high; } } gWorldTable;
+long EEModAskUnitLimitStep(long n, long) { return n < 200 ? 50 : 75; }
+bool EEFindGameOptionChoice(EEGameOptionChoice, long n, unsigned long& out) {
+    if (n != 50) return false;
+    out = 0;
+    return true;
+}
+''' + choices[choices.index('static long EENextUnitLimit('):choices.index('\n}', choices.index('static long EENextUnitLimit('))+2]
+        + '\n' + choices[choices.index('bool EEFindDisplayedGameOptionChoice('):choices.index('void EEGetGameOptionChoiceText(')]
+        + '''
+int main() {
+    unsigned long out = 91;
+    assert(!EEFindDisplayedGameOptionChoice(kEEChoiceUnitLimit, 240, out) && out == 91);
+    assert(EEFindDisplayedGameOptionChoice(kEEChoiceUnitLimit, 50, out) && out == 0);
+    int handler = 1;
+    gModHandlers[0] = &handler;
+    assert(!EEFindDisplayedGameOptionChoice(kEEChoiceMapSize, 240, out));
+    assert(EEFindDisplayedGameOptionChoice(kEEChoiceUnitLimit, 240, out) && out == 3);
+    assert(EEFindDisplayedGameOptionChoice(kEEChoiceUnitLimit, 275, out) && out == 4);
+    assert(EEFindDisplayedGameOptionChoice(kEEChoiceUnitLimit, 999, out) && out == 4);
+    assert(EEFindDisplayedGameOptionChoice(kEEChoiceUnitLimit, -1, out) && out == 0);
+    gWorldTable.high = 25;
+    assert(!EEFindDisplayedGameOptionChoice(kEEChoiceUnitLimit, 50, out));
+}
+''')
+    subprocess.run(['clang++', '-std=c++17', '-fsanitize=address,undefined', '-fno-sanitize-recover=all',
+                    test, '-o', test.with_suffix('')], check=True)
+    subprocess.run([test.with_suffix('')], check=True)
+print('PASS stock lobby fallback and modded saved limits between steps, at endpoints and outside the list')

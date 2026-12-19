@@ -34,4 +34,7 @@ void EEGetGameOptionChoiceText(EEGameOptionChoice inChoice, long inValue, UWideS
 // -> the entry of a value; false when no entry has it
 bool EEFindGameOptionChoice(EEGameOptionChoice inChoice, long inValue, unsigned long& outEntry);
 
+// A saved limit between a mod's steps selects the preceding entry. The saved value itself stays exact.
+bool EEFindDisplayedGameOptionChoice(EEGameOptionChoice inChoice, long inValue, unsigned long& outEntry);
+
 #endif
