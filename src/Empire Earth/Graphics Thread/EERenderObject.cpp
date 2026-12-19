@@ -1109,6 +1109,9 @@ void EERenderObject::FillDoppelgangerObject(EEDoppelganger* inDoppelganger, EERe
                               EERenderShadowMap& ioMap, unsigned long inMaximum, long inX, long inY,
                               EERenderFrameInfo& ioInfo)
 {
+    // The walk passes the next slot, which is one past the pool when full.
+    if (ioCount >= inMaximum)
+        return;
     GEPhysicalModel theModel;
     GETransformation theTransformation(false);
     EEMap* theMap = gWorld.mMap;
@@ -1128,7 +1131,7 @@ void EERenderObject::FillDoppelgangerObject(EEDoppelganger* inDoppelganger, EERe
     theModel.SetModel(inDoppelganger->GetModel()->mModels[inDoppelganger->GetAnimation()]);
     theModel.SetFrame(0);
     theModel.SetLocationAndScale(theTransformation, theScale);
-    if (!(ioCount < inMaximum) || !theModel.Intersects(gViewport, gOrthographicView))
+    if (!theModel.Intersects(gViewport, gOrthographicView))
         return;
     long theMaximum = inDoppelganger->GetPlayer()->GetUpgrade(inDoppelganger->mUnit->mUnitClass->GetUnitType())
                           ->mMaxHitPoints;
