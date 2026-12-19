@@ -2,6 +2,7 @@
 // EESEAPlaceGate; its ctor/??_G are emitted by EESEUnit.cpp). The gate placement action: 0x1a9112..0x1a9650
 // (Virtual4, the entry ctor COMDAT, Virtual0C, the vector<EESEAPlaceGateEntry> COMDATs). After EESEAPaintTerrain.cpp,
 // before EESEAPlaceUnit.cpp.
+#include "ee/EEModOverride.h"
 #include <windows.h>
 #include <mbstring.h>
 #include <stdio.h>
@@ -85,6 +86,8 @@
 // FUNCTION: EXE 0x5a9112
 // Builds each queued gate (EEBuildGate) and releases its unit media, then restarts placing the unit tab's
 // selected unit class
+// DEVIATION (Age of AI): editor undo observes this action around the stock operation.
+EE_OVERRIDABLE(simulation)
 void EESEAPlaceGate::Virtual4()
 {
     EESEAPlaceGateEntry theEntry;

@@ -611,8 +611,16 @@ void EEMap::AddSight(EEPlayer* inPlayer, float inX, float inY, float inRadius, b
     }
 }
 
+// DEVIATION: only the editor brush may supply a custom colour id. Other cliff passes keep their stock path.
+EE_OVERRIDABLE(simulation)
+void EEMap::PaintEditorColors(long inLeft, long inRight, long inTop, long inBottom, long inCliff)
+{
+    this->SetCliffColorSets(inLeft, inRight, inTop, inBottom, inCliff);
+}
+
 // FUNCTION: EXE 0x51d2a2
 // Paints a rectangle of tiles with a terrain, then recolours its vertices with the given colour type
+EE_OVERRIDABLE(simulation)
 void EEMap::PaintTerrainRect(long inLeft, long inRight, long inTop, long inBottom, long inTerrain, long inCliff)
 {
     EETerrainTable* theTerrain = EETerrainTable::Get(inTerrain);
@@ -627,7 +635,7 @@ void EEMap::PaintTerrainRect(long inLeft, long inRight, long inTop, long inBotto
             }
         }
     }
-    this->SetCliffColorSets(inLeft, inRight, inTop, inBottom, inCliff);
+    this->PaintEditorColors(inLeft, inRight, inTop, inBottom, inCliff);
 }
 
 // FUNCTION: EXE 0x51d34b
@@ -846,6 +854,13 @@ void EEMap::RemoveFlatCliffs(unsigned long inLeft, unsigned long inRight, unsign
     }
 }
 
+// DEVIATION: the editor can extend the registered palette after the stock sets have been added.
+EE_OVERRIDABLE(simulation)
+void EEInstallTerrainPalette(GETerrainMesh* inMesh, std::vector<GEColor>& inColors)
+{
+    inMesh->SetColorTable(inColors);
+}
+
 // FUNCTION: EXE 0x51dd95
 // Registers every terrain's texture set and every terrain type's colour set with the terrain mesh, then
 // the water state and the colour table
@@ -886,7 +901,7 @@ void EEMap::RegisterTerrainSets()
     EETerrainTable* theWater = EETerrainTable::Get(theWaterSet);
     theMesh.SetGlobalWaterState(theWaterSet, EETerrainTypeTable::Get(theWater->mColorType)->mColorSetID, theWater->mWaterAnimationPeriod,
                                 -(this->GetF1955F4() * theWater->mWaterDepth));
-    theMesh.SetColorTable(theColors);
+    EEInstallTerrainPalette(&theMesh, theColors);
 }
 
 // FUNCTION: EXE 0x51df3f

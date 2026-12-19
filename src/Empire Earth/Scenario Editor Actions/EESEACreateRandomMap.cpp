@@ -1,6 +1,7 @@
 // C:\EEX\Empire Earth\Scenario Editor Actions\EESEACreateRandomMap.cpp (__FILE__ 0x4c53a4, Virtual4's ESVERIFY). The editor's
 // "create a random map" action: 0x1a66ae..0x1a6b45 (ctor, Virtual4). After EESEACreateBlankMap.cpp, before
 // EESEADeleteUnit.cpp. Unit flags: the exe module set.
+#include "ee/EEModOverride.h"
 #include <windows.h>
 #include <mbstring.h>
 #include <algorithm>
@@ -81,6 +82,8 @@ EESEACreateRandomMap::EESEACreateRandomMap(unsigned long inSize, unsigned long i
 // FUNCTION: EXE 0x5a66e2
 // Replaces the world with a random map from the chosen generator for the non-observer players (start epoch: the
 // lowest human start epoch, at most the last one), adds the generated units, centers the camera and rebuilds the continents
+// DEVIATION (Age of AI): editor undo observes this action around the stock operation.
+EE_OVERRIDABLE(simulation)
 void EESEACreateRandomMap::Virtual4()
 {
     EEGameOptions theOptions;

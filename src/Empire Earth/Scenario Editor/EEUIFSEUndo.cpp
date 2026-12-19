@@ -1,6 +1,7 @@
 // C:\EEX\Empire Earth\Scenario Editor\EEUIFSEUndo.cpp (file name inferred: no __FILE__; RTTI class EEUIFSEUndo). The
 // editor's Undo button and its action: 0x1a4dbe..0x1a4e99. After EEUIFSERedo.cpp, before 0x1a4e99.
 // Unit flags: the exe module set.
+#include "ee/EEModOverride.h"
 #include <windows.h>
 #include <mbstring.h>
 #include <algorithm>
@@ -72,6 +73,8 @@ void EEUIFSEUndo::ButtonUp()
 
 // FUNCTION: EXE 0x5a4e8e
 // Undoes the last editor change
+// DEVIATION (Age of AI): editor undo observes this action around the stock operation.
+EE_OVERRIDABLE(simulation)
 void EEAUndo::Virtual4()
 {
     gUserInterface->Undo();

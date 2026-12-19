@@ -12,6 +12,10 @@ public:
     // 0x1a6b45: the selection of player inPlayer (EESEUnit::UpdateKeys: the delete key, inGroup with shift)
     // (provisional name)
     EESEADeleteUnit(long inPlayer, bool inGroup);
+    // DEVIATION: an editor undo already executing under the world lock must not enqueue a second action.
+    struct Immediate {};
+    EESEADeleteUnit(Immediate, unsigned long inUnitId, long inPlayer)
+        : EEAction(false), mUnitId(inUnitId), mPlayer(inPlayer), mIsGroup(false), mUpdateSelection(false) {}
     virtual void Virtual4();                // +0x04 0x1a6c4c
     virtual void Virtual8() {}              // +0x08 (the shared empty slot 0x1720c6)
     // 0x1a6bcf: deletes inUnit and the rest of its +0x1d0 chain (provisional name)

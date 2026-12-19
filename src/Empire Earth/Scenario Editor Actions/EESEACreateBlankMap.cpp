@@ -1,6 +1,7 @@
 // C:\EEX\Empire Earth\Scenario Editor Actions\EESEACreateBlankMap.cpp (__FILE__ 0x4c5320, CreateMap's ESVERIFY). The
 // editor's "create a blank map" action: 0x1a5881..0x1a66ae (ctor, Virtual4, EESEAPaintTerrain's ??_G, CreateMap, the
 // EEAction(bool) COMDAT). After EEAQuickSaveLoad.cpp, before EESEACreateRandomMap.cpp.
+#include "ee/EEModOverride.h"
 #include <windows.h>
 #include <mbstring.h>
 #include <stdio.h>
@@ -98,6 +99,8 @@ EESEACreateBlankMap::EESEACreateBlankMap(long inWidth, long inHeight, long inTer
 // FUNCTION: EXE 0x5a58bc
 // Replaces the world with a new blank map with the renderer stopped: builds the map, scatters the terrain's
 // ambient units if it has any, centers the camera and redraws the minimap
+// DEVIATION (Age of AI): editor undo observes this action around the stock operation.
+EE_OVERRIDABLE(simulation)
 void EESEACreateBlankMap::Virtual4()
 {
     gGraphics->PostPause();

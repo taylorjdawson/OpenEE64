@@ -1,6 +1,7 @@
 // C:\EEX\Empire Earth\Scenario Editor Actions\EESEARotateUnits.cpp (file name inferred: no __FILE__; RTTI class
 // EESEARotateUnits). The editor's "rotate the selected units" action: 0x1aa74f..0x1aa802 (Virtual4, Rotate). After
 // EESEAQuickSaveScenario.cpp, before EESEASaveScenario's ctor. Unit flags: the exe module set.
+#include "ee/EEModOverride.h"
 #include <windows.h>
 #include <mbstring.h>
 #include <algorithm>
@@ -60,6 +61,8 @@
 
 // FUNCTION: EXE 0x5aa74f
 // Turns every selected unit that can turn to face the action's yaw
+// DEVIATION (Age of AI): editor undo observes this action around the stock operation.
+EE_OVERRIDABLE(simulation)
 void EESEARotateUnits::Virtual4()
 {
     GETransformation theTransformation;
