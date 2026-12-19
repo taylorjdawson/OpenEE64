@@ -3,6 +3,7 @@
 #include <windows.h>
 #include <algorithm>
 
+#include "ee/EEModOverride.h"
 #include "lle/LowLevelEngine.h"
 #include "lle/SEMixer.h"
 
@@ -111,3 +112,22 @@ long SEMixer::UseMixer(SEMixer* inMixer)
 // SYNTHETIC: LLE 0x1004e8d8
 // TEMPLATE: LLE 0x1004ee69
 // TEMPLATE: LLE 0x1004ee95
+
+// Keep the plug-in table private. Each entry still dispatches through the owning mixer.
+EE_OVERRIDABLE(presentation)
+long SEMixer::PlayChannel(unsigned long inChannel)
+{
+    return (*this->mPlayChannel)(inChannel);
+}
+
+EE_OVERRIDABLE(presentation)
+long SEMixer::SetChannelSample(unsigned long inChannel, SESample* inSample)
+{
+    return (*this->mSetChannelSample)(inChannel, inSample);
+}
+
+EE_OVERRIDABLE(presentation)
+long SEMixer::SetSampleVolume(SESample* inSample, float inVolume)
+{
+    return (*this->mSetSampleVolume)(inSample, inVolume);
+}

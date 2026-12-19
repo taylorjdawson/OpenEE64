@@ -7,6 +7,7 @@
 #include <chrono>
 #include <cmath>
 #include <deque>
+#include "ee/EEModOverride.h"
 #include "lle/LowLevelEngine.h"
 #include "lle/GE2DPoint.h"
 #include "lle/GE3DPoint.h"
@@ -349,6 +350,7 @@ static const double kHalf = 0.5;            // 0x441300
 static const double kTileFactor = 0.70710677f;   // 0x441308 (a float value widened)
 static const double kOne = 1.0;             // 0x441310
 static const float kCaptureScale = EE_AOC_VALUE(0.5f, 0.64f);   // 0x441318 (the capture size over 1600)
+EE_OVERRIDABLE(presentation)
 void EEGraphics::RenderTo(EEScreenCapture* inCapture)
 {
     EEMap* theMap = gWorld.mMap;

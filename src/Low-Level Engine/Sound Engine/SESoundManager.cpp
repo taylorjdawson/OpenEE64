@@ -5,6 +5,7 @@
 #include <windows.h>
 #include <float.h>
 
+#include "ee/EEModOverride.h"
 #include "lle/LowLevelEngine.h"
 #include "lle/FSArchive.h"
 #include "lle/FSPath.h"
@@ -958,6 +959,7 @@ unsigned long SESoundManager::Load(const UString& inName, unsigned long inCatego
 
 // FUNCTION: LLE 0x100506df
 // Plays the sample and returns the new instance ID (-1: not played)
+EE_OVERRIDABLE(presentation)
 unsigned long SESoundManager::Play(unsigned long inSampleID, float inVolume, float inPan, float inPitch,
                                    bool inLooping, char* inDebugName)
 {
@@ -976,6 +978,7 @@ unsigned long SESoundManager::Play(unsigned long inSampleID, float inVolume, flo
 // FUNCTION: LLE 0x10050749
 // Finds a channel (a free one, else one whose sample finished, else one of lower priority; at the instance limits
 // an instance of the sample or its category is replaced) and plays on it; a looping one with none is queued paused
+EE_OVERRIDABLE(presentation)
 SESMInstanceNode* SESoundManager::PlayAndReturnReferencedNode(unsigned long inSampleID, float inVolume, float inPan,
                                                               float inPitch, bool inLooping, char* inDebugName)
 {
@@ -1340,6 +1343,7 @@ long SESoundManager::SetMasterVolume(float inVolume)
 // FUNCTION: LLE 0x10051610
 // Changes the number of channels: pauses looping and stops other instances, recreates the mixer's channels
 // and recomputes each category's instance limit
+EE_OVERRIDABLE(presentation)
 long SESoundManager::SetMaxChannels(unsigned long inCount)
 {
     long theResult = kErrorOK;
