@@ -49,6 +49,14 @@ separate and compare its findings against A1 and A4.
   and the paired AI registration fixture. No host build, game or LAN trial
   in this source check.
 
+- **A2 diplomacy UI** on engine `e8ed25ed` and AI base `7242c578`.
+  `"$PY" -IB tests/mods/diplomacy_button.py` passed the registered event
+  factory check and rewrote a fixture with the stock virtual method.
+  Only a current player opens the stock form. The actual main game
+  events unit emitted the same presentation mark in arm64 LLVM IR.
+  Rebuild and repeat with `--check-target` before pairing the AI override.
+  No full build, module load or game trial in this worktree.
+
 - **A2 · Attack subgroups.** The shared air and ground consumers could
   still read a unit after a slot released its last reference. The paired
   host now returns a borrowed unit only if it survives area and slot

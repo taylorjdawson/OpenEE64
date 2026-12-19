@@ -172,6 +172,8 @@ long EEUIEMGDisplayChat::ProcessEvent(UIForm* inForm, UIEntity* inEntity)
 
 // FUNCTION: EXE 0x65ff92
 // Switches to the diplomacy form, if there is a current player
+// DEVIATION (Age of AI): a module may display its own form for the local player.
+EE_OVERRIDABLE(presentation)
 long EEUIEMGDisplayDiplomacy::ProcessEvent(UIForm* inForm, UIEntity* inEntity)
 {
     if (gWorld.GetCurrentPlayer())
