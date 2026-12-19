@@ -1723,6 +1723,102 @@ void EERenderObject::FillShadowCasters(const EERenderFrameInfo& inInfo)
     }
 }
 
+// DEVIATION: a presentation mod may wrap the visible tile walk. Reset, lock
+// lifetime, off-screen casters and the picked unit reference stay in FillRenderLists.
+EE_OVERRIDABLE(presentation)
+void EERenderObject::WalkVisibleTiles(EEVisibleWalk& ioWalk)
+{
+    EEMap* theMap = ioWalk.mMap;
+    EEPlayer* thePlayer = ioWalk.mPlayer;
+    EERenderFrameInfo& theInfo = ioWalk.mInfo;
+    float& theCount = ioWalk.mCount;
+    std::set<EEUnit*>& theUnits = ioWalk.mUnits;
+    std::set<EEDoppelganger*>& theDoppelgangers = ioWalk.mDoppelgangers;
+    unsigned long theRows = theMap->mTerrainMesh.GetNumVisibleTileRows();
+    for (unsigned long theRow = 0; theRow < theRows; theRow++) {
+        long theY;
+        long theFirst;
+        long theLast;
+        theMap->mTerrainMesh.GetVisibleTileRow(theRow, theY, theFirst, theLast);
+        for (long theX = theFirst; theX <= theLast; theX++) {
+            // DEVIATION (speed): a tile with no unit and no doppelganger gives nothing below: it is passed before
+            // its sight is asked (zoomed far out over a large map, most of the tens of thousands in view), and
+            // without reading the tile where the map's byte says it holds neither (EEMap::IsTileUsed)
+            if (!theMap->IsTileUsed(theX, theY))
+                continue;
+            EETile* theTile = theMap->GetTile(theX, theY);
+            if (theTile->mUnits == NULL && theTile->mDoppelgangers.empty())
+                continue;
+            if (!theTile->IsVisibleTo(thePlayer) && !gFreeCamera)
+                continue;
+            for (RTSTileUnitNode* theNode = theTile->mUnits; theNode != NULL; theNode = theNode->mNext) {
+                EEUnit* theUnit = theNode->mUnit;
+                if (theUnit->mComplexUnit != NULL) {
+                    theUnit = theUnit->mComplexUnit;
+                    while (static_cast<EEComplexUnit*>(theUnit)->mPreviousPart != NULL)
+                        theUnit = static_cast<EEComplexUnit*>(theUnit)->mPreviousPart;
+                }
+                do {
+                    if (this->IsUnitDrawn(theUnit, theTile, theUnits) && !gUnitPicker.Contains(theUnit)) {
+                        if (!theUnit->GetUnitClass()->mIsTree) {
+                            if (theUnit->mComplexUnit != NULL)
+                                theCount += 1.0f;
+                            EERenderUnit* theRenderUnit
+                                = &EERenderLists::sInstance.mRenderUnits[EERenderLists::sInstance.mRenderUnitCount];
+                            this->FillUnit(theUnit, theRenderUnit,
+                                     this->GetUnitOpacity(theUnit, theRenderUnit->mOpacity) ? EERenderLists::sInstance.mUnits1
+                                                                                 : EERenderLists::sInstance.mUnits0,
+                                     theInfo);
+                            EERenderLists::sInstance.mRenderUnitCount++;
+                        } else {
+                            EERenderShadow* theObject
+                                = &EERenderLists::sInstance.mRenderShadows[EERenderLists::sInstance.mRenderShadowCount];
+                            this->FillObject(theUnit, theObject,
+                                     this->GetUnitOpacity(theUnit, theObject->mOpacity) ? EERenderLists::sInstance.mShadows1
+                                                                             : EERenderLists::sInstance.mShadows0,
+                                     theInfo);
+                            EERenderLists::sInstance.mRenderShadowCount++;
+                        }
+                    }
+                    theUnit = theUnit->mComplexUnit != NULL ? theUnit->mComplexUnit->mNextPart : NULL;
+                } while (theUnit != NULL);
+            }
+            if (!theTile->IsSeenBy(thePlayer) && !gFreeCamera) {
+                for (unsigned long k = 0; k < theTile->GetNumDoppelgangers(); k++) {
+                    EEDoppelganger* theDoppelganger = theTile->mDoppelgangers[k];
+                    if (theDoppelganger->mPlayer != thePlayer)
+                        continue;
+                    if (theDoppelganger->mUnit->mTileNode != NULL && theDoppelganger->mUnit->mComplexUnit->IsFoundation()
+                        && theDoppelganger->GetPlayer() != thePlayer)
+                        continue;
+                    if (theDoppelganger->mUnit->GetUnitClass()->mTileSize > 1) {
+                        if (theDoppelgangers.find(theDoppelganger) != theDoppelgangers.end())
+                            continue;
+                        theDoppelgangers.insert(theDoppelganger);
+                    }
+                    // DEVIATION (no cap): the pools' sizes (were 0x200 and 0x600); the next entry's address by
+                    // arithmetic (a full pool's is one past its end, which the fill checks before using it)
+                    if (!theDoppelganger->mUnit->GetUnitClass()->mIsTree) {
+                        this->FillDoppelgangerUnit(theDoppelganger,
+                                 EERenderLists::sInstance.mRenderUnits.data() +
+                                     EERenderLists::sInstance.mRenderUnitCount,
+                                 EERenderLists::sInstance.mRenderUnitCount,
+                                 theDoppelganger->mUnit->GetUnitClass()->mIsObstacle ? EERenderLists::sInstance.mUnits1
+                                                                            : EERenderLists::sInstance.mUnits0,
+                                 EERenderLists::sInstance.mRenderUnits.size(), theX, theY, theInfo);
+                    } else {
+                        this->FillDoppelgangerObject(theDoppelganger,
+                                 EERenderLists::sInstance.mRenderShadows.data() +
+                                     EERenderLists::sInstance.mRenderShadowCount,
+                                 EERenderLists::sInstance.mRenderShadowCount, EERenderLists::sInstance.mShadows0,
+                                 EERenderLists::sInstance.mRenderShadows.size(), theX, theY, theInfo);
+                    }
+                }
+            }
+        }
+    }
+}
+
 // FUNCTION: EXE 0x50eabe
 // Builds the frame's render lists: resets the pools, picks units, walks the visible tiles (units, map
 // objects, remembered ones) and the ghost units, and updates the music intensity and ambient sounds
@@ -1810,89 +1906,8 @@ void EERenderObject::FillRenderLists()
         }
         gUnitPicker.GetLock()->Enter();
         gUnitPicker.Reset();
-        unsigned long theRows = theMap->mTerrainMesh.GetNumVisibleTileRows();
-        for (unsigned long theRow = 0; theRow < theRows; theRow++) {
-            long theY;
-            long theFirst;
-            long theLast;
-            theMap->mTerrainMesh.GetVisibleTileRow(theRow, theY, theFirst, theLast);
-            for (long theX = theFirst; theX <= theLast; theX++) {
-                // DEVIATION (speed): a tile with no unit and no doppelganger gives nothing below: it is passed before
-                // its sight is asked (zoomed far out over a large map, most of the tens of thousands in view), and
-                // without reading the tile where the map's byte says it holds neither (EEMap::IsTileUsed)
-                if (!theMap->IsTileUsed(theX, theY))
-                    continue;
-                EETile* theTile = theMap->GetTile(theX, theY);
-                if (theTile->mUnits == NULL && theTile->mDoppelgangers.empty())
-                    continue;
-                if (!theTile->IsVisibleTo(thePlayer) && !gFreeCamera)
-                    continue;
-                for (RTSTileUnitNode* theNode = theTile->mUnits; theNode != NULL; theNode = theNode->mNext) {
-                    EEUnit* theUnit = theNode->mUnit;
-                    if (theUnit->mComplexUnit != NULL) {
-                        theUnit = theUnit->mComplexUnit;
-                        while (static_cast<EEComplexUnit*>(theUnit)->mPreviousPart != NULL)
-                            theUnit = static_cast<EEComplexUnit*>(theUnit)->mPreviousPart;
-                    }
-                    do {
-                        if (this->IsUnitDrawn(theUnit, theTile, theUnits) && !gUnitPicker.Contains(theUnit)) {
-                            if (!theUnit->GetUnitClass()->mIsTree) {
-                                if (theUnit->mComplexUnit != NULL)
-                                    theCount += 1.0f;
-                                EERenderUnit* theRenderUnit
-                                    = &EERenderLists::sInstance.mRenderUnits[EERenderLists::sInstance.mRenderUnitCount];
-                                this->FillUnit(theUnit, theRenderUnit,
-                                         this->GetUnitOpacity(theUnit, theRenderUnit->mOpacity) ? EERenderLists::sInstance.mUnits1
-                                                                                     : EERenderLists::sInstance.mUnits0,
-                                         theInfo);
-                                EERenderLists::sInstance.mRenderUnitCount++;
-                            } else {
-                                EERenderShadow* theObject
-                                    = &EERenderLists::sInstance.mRenderShadows[EERenderLists::sInstance.mRenderShadowCount];
-                                this->FillObject(theUnit, theObject,
-                                         this->GetUnitOpacity(theUnit, theObject->mOpacity) ? EERenderLists::sInstance.mShadows1
-                                                                                 : EERenderLists::sInstance.mShadows0,
-                                         theInfo);
-                                EERenderLists::sInstance.mRenderShadowCount++;
-                            }
-                        }
-                        theUnit = theUnit->mComplexUnit != NULL ? theUnit->mComplexUnit->mNextPart : NULL;
-                    } while (theUnit != NULL);
-                }
-                if (!theTile->IsSeenBy(thePlayer) && !gFreeCamera) {
-                    for (unsigned long k = 0; k < theTile->GetNumDoppelgangers(); k++) {
-                        EEDoppelganger* theDoppelganger = theTile->mDoppelgangers[k];
-                        if (theDoppelganger->mPlayer != thePlayer)
-                            continue;
-                        if (theDoppelganger->mUnit->mTileNode != NULL && theDoppelganger->mUnit->mComplexUnit->IsFoundation()
-                            && theDoppelganger->GetPlayer() != thePlayer)
-                            continue;
-                        if (theDoppelganger->mUnit->GetUnitClass()->mTileSize > 1) {
-                            if (theDoppelgangers.find(theDoppelganger) != theDoppelgangers.end())
-                                continue;
-                            theDoppelgangers.insert(theDoppelganger);
-                        }
-                        // DEVIATION (no cap): the pools' sizes (were 0x200 and 0x600); the next entry's address by
-                        // arithmetic (a full pool's is one past its end, which the fill checks before using it)
-                        if (!theDoppelganger->mUnit->GetUnitClass()->mIsTree) {
-                            this->FillDoppelgangerUnit(theDoppelganger,
-                                     EERenderLists::sInstance.mRenderUnits.data() +
-                                         EERenderLists::sInstance.mRenderUnitCount,
-                                     EERenderLists::sInstance.mRenderUnitCount,
-                                     theDoppelganger->mUnit->GetUnitClass()->mIsObstacle ? EERenderLists::sInstance.mUnits1
-                                                                                : EERenderLists::sInstance.mUnits0,
-                                     EERenderLists::sInstance.mRenderUnits.size(), theX, theY, theInfo);
-                        } else {
-                            this->FillDoppelgangerObject(theDoppelganger,
-                                     EERenderLists::sInstance.mRenderShadows.data() +
-                                         EERenderLists::sInstance.mRenderShadowCount,
-                                     EERenderLists::sInstance.mRenderShadowCount, EERenderLists::sInstance.mShadows0,
-                                     EERenderLists::sInstance.mRenderShadows.size(), theX, theY, theInfo);
-                        }
-                    }
-                }
-            }
-        }
+        EEVisibleWalk theWalk = {theMap, thePlayer, theInfo, theCount, theUnits, theDoppelgangers, sSwayClock};
+        this->WalkVisibleTiles(theWalk);
         // DEVIATION: what is out of the view but casts the sun's shadows or its mirror image into it, for those only
         if (EEDrawsSunShadows() || EEReflectsWater())
             this->FillShadowCasters(theInfo);
