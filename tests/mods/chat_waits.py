@@ -27,6 +27,11 @@ def compare(src, name):
     stock = subprocess.check_output(['git', 'show', '976a9e1846b19c93db379f65322ae08efc646930:' +
                                      src.relative_to(root).as_posix()], cwd=root, text=True)
     text = src.read_text().replace('#include "ee/EEModOverride.h"\n', '')
+    if name == 'RTSWaitForTimerTick':
+        # Expand the optional scenario wrapper before comparing all of Main.
+        text, count = re.subn(r'if \(theEEPhysics != NULL\)\s+theEEPhysics->RunSimulationTick\(\);\s+'
+                              r'else\s+thePhysics->Tick\(\);', 'thePhysics->Tick();', text)
+        assert count == 2
     helper = re.search(r'// DEVIATION: [^\n]+\nEE_OVERRIDABLE\(\w+\)\n\w+ ' + name +
                        r'\((.*)\)\n{\n    (?:return )?(.*);\n}\n\n', text)
     text = text.replace(helper[0], '')

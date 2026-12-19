@@ -19,7 +19,7 @@ inc = [xbuild.COMPAT, root / 'include', *[root / 'src/ThirdParty' / p for p in (
        *[root / 'src' / d for d in ee.EEX_INCLUDE_DIRS]]
 
 expected = {
-    'EEPhysics4Tick': ('simulation', 'void (ptr)'),
+    'EEPhysics17RunSimulationTick': ('simulation', 'void (ptr)'),
     'EEMStartLoading7Execute': ('simulation', 'void (ptr)'),
     'EECPUnitManager17BalanceProduction': ('ai', 'void (ptr, ptr)'),
     'EESaveDonePop': ('presentation', 'void (ptr)'),
@@ -29,7 +29,7 @@ seen = set()
 with tempfile.TemporaryDirectory() as tmp:
     out = Path(tmp)
     (out / 'obj').mkdir()
-    for file in ['EEASaveGame', 'EEPhysics', 'EECPUnitManager', 'EEMessage', 'EEUIEGameSettingsEvents',
+    for file in ['RTSPhysics', 'EEASaveGame', 'EEPhysics', 'EECPUnitManager', 'EEMessage', 'EEUIEGameSettingsEvents',
                  'EEUIELobbyEvents', 'EEUIESinglePlayerLoadEvents']:
         job, = [j for j in units.jobs_for('exe') if Path(j[1]).stem == file]
         source = Path(job[1])
@@ -39,6 +39,7 @@ with tempfile.TemporaryDirectory() as tmp:
         if not ok:
             sys.exit(log)
         for entry in json.loads(side.read_text()):
+            assert 'EEPhysics4Tick' not in entry['name'], entry
             for token, signature in expected.items():
                 if token in entry['name']:
                     assert token not in seen and (entry['kind'], entry['signature']) == signature, entry
@@ -52,11 +53,22 @@ with tempfile.TemporaryDirectory() as tmp:
                      '        if (inForm != NULL)\n            ' + button)
             assert text.count(guard) == 1
             text = text.replace(guard, button)
+        if file == 'RTSPhysics':
+            text, n = re.subn(r'if \(theEEPhysics != NULL\)\s+theEEPhysics->RunSimulationTick\(\);\s+else\s+thePhysics->Tick\(\);',
+                              'thePhysics->Tick();', text)
+            assert n == 2
+            wait = 'RTSWaitForTimerTick(thePhysics->mTimerTick, 3000)'
+            assert text.count(wait) == 1
+            text = text.replace(wait, 'thePhysics->mTimerTick->Wait(3000)')
         if file == 'EEASaveGame':
             assert text.count('EESaveDonePop(gUserInterface);') == 1
             assert 'void EESaveDonePop(EEUserInterface* inUI)\n{\n    inUI->CloseForm(NULL);\n}' in text
             text = text.replace('EESaveDonePop(gUserInterface);', 'gUserInterface->CloseForm(NULL);')
         if file == 'EEPhysics':
+            assert 'void EEPhysics::RunSimulationTick()\n{\n    this->Tick();\n}' in text
+            assert text.count('this->RunSimulationTick();') == 1
+            assert 'EEModAnnounceTickEnd(' in text and 'EEModAnnouncePlayerTick(' in text
+            text = text.replace('this->RunSimulationTick();', 'this->Tick();')
             assert 'void EESeedGameRandom(unsigned int inSeed)\n{\n    srand(inSeed);\n}' in text
         if file.startswith('EEUIE') or file == 'EEPhysics':
             assert text.count('EESeedGameRandom(TMGetTime());') == 1

@@ -213,11 +213,17 @@ unsigned long RTSPhysics::Main(void* inPointer)
                     thePhysics->mTicksOwed = 1;
             }
             if (thePhysics->mTicksOwed > 0 && thePhysics->mTimerRunning) {
-                thePhysics->Tick();
+                if (theEEPhysics != NULL)
+                    theEEPhysics->RunSimulationTick();
+                else
+                    thePhysics->Tick();
                 thePhysics->mTicksRun++;
                 thePhysics->mTicksOwed--;
                 if (thePhysics->mTicksOwed > 0 && thePhysics->mTimerRunning) {
-                    thePhysics->Tick();
+                    if (theEEPhysics != NULL)
+                        theEEPhysics->RunSimulationTick();
+                    else
+                        thePhysics->Tick();
                     thePhysics->mTicksRun++;
                     thePhysics->mTicksOwed--;
                 }
