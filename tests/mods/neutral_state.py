@@ -1,5 +1,6 @@
 """Compare each marked game body with the paired base, expanding only the new forwarding calls."""
 from pathlib import Path
+import re
 import subprocess
 import tempfile
 
@@ -10,7 +11,9 @@ AOC = 'src/Art of Conquest/Empire Earth/'
 
 
 def body(source, heading):
-    pos = source.index('\n' + heading + '(')
+    match = re.search(r'^' + re.escape(heading) + r'\([^;{}]*\)\n\{', source, re.M)
+    assert match, heading
+    pos = match.start()
     return source[source.index('\n{', pos) + 2:source.index('\n}', pos)].strip()
 
 
@@ -73,6 +76,9 @@ for path in ('UI Events/EEUIELobbyEvents.cpp', 'WONAPI/WONLobby/GameCode/EmpireE
         current = current.replace(guard, button).replace('EESeedGameRandom(TMGetTime());', 'srand(TMGetTime());')
     assert current.count('EEFindDisplayedGameOptionChoice(') == 1
     assert current.replace('EEFindDisplayedGameOptionChoice(', 'EEFindGameOptionChoice(') == old
+for path, name in [('UI Events/EEUIELobbyEvents.cpp', 'void LobbyShowGameOptions'),
+                   ('WONAPI/WONLobby/GameCode/EmpireEarth/EELobbyMisc.cpp', 'bool EELobbyFindOptionEntry')]:
+    check(EE + path, name, ('EEFindGameOptionChoice(', 'EEFindDisplayedGameOptionChoice('))
 
 choices = check(EE + 'Empire Earth/EEGameOptionChoices.cpp', 'bool EEFindGameOptionChoice')
 with tempfile.TemporaryDirectory() as folder:
