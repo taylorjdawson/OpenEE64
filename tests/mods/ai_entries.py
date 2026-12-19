@@ -63,6 +63,28 @@ NEW_GLOBALS = {
 
 # The two pre-existing PlaceUnit and DeleteUnit entries remain part of the
 # old ordered control. Only new marks may contribute slots here.
+CONTROL_UI = {
+    'EEAllowCameraRotation', 'EEApplyQuakeCamera', 'EECameraEyeHeight', 'EECameraGroundZ',
+    'EECanShowCommands', 'EECursorGroundZ', 'EEEditorOpeningMode', 'EEFreeCameraTurn',
+    'EERenderObject::FillGhostRecord', 'EERenderObject::PrepareRecordPools', 'EEUICUnitIconBar::DrawTextA',
+    'EEUICUnitIconBar::Update', 'EEUIEDisableMouseMove::ProcessEvent', 'EEUIEMSEMultiPlayer::ProcessEvent',
+    'EEUIEReturnToHomeRotation::ProcessEvent', 'EEUIERotateCamera::ProcessEvent',
+    'EEUIESPELearningScenarios::ProcessEvent', 'EEUIESPELoadGame::ProcessEvent',
+    'EEUIESPERandomMap::ProcessEvent', 'EEUIFMGStatusButton::DrawTextA',
+    'EEUIFScenarioEditor::DrawBackground', 'EEUseFreeCameraFloor', 'EEUseFreeCameraRange',
+    'EEUserInterface::ResizeGameScreen', 'RTSFrameIdleDelay', 'UIEditBox::UpdateKeyboard', 'UIManager::Pop',
+    'UIManager::PopTo', 'UIManager::Push', 'UIManager::SwapForm',
+}
+CONTROL_SIM = {
+    'EEClient::ProcessLocalUserInput', 'EECliffTileTexture', 'EEComputerPlayerLeaving', 'EEComputerSlotColor',
+    'EEDiscardOrderSelection', 'EEEditorColorSet', 'EEEditorWaterColorSet', 'EEHerd::Update', 'EELoadCliffs',
+    'EELoadTileTexture', 'EEMAddAndRemoveUnitsFromSelectedGroup::Execute',
+    'EEMAddUnitsToSelectedGroup::Execute', 'EEMSelectUnits::Execute', 'EEMUnselectAllUnits::Execute',
+    'EEMap::UpdateCliffs', 'EEPlaceWallLink', 'EERemoveCliffTile', 'EESEUICCommandUnits::MouseMove',
+    'EESEUICCommandUnits::MouseRButtonUp', 'EESelectClickedUnit', 'EEServer::ProcessLocalUserInput',
+    'EEUICUnitIconBar::MouseLButtonUp', 'EEUICUnitIconBar::MouseRButtonUp', 'EEUIFScenarioEditor::Open',
+    'RTSMap::Raise',
+}
 PRESENTATION = {
     'SEConductor::SetMusicFolder', 'SEMixer::PlayChannel', 'SEMixer::SetChannelSample', 'SEMixer::SetSampleVolume',
     'SESoundManager::Play', 'SESoundManager::PlayAndReturnReferencedNode', 'SESoundManager::SetMaxChannels',
@@ -97,15 +119,22 @@ def check():
         assert subprocess.check_output(['lipo', '-archs', binary], text=True).strip() == 'arm64'
     marks = json.loads((GAME / 'overridable.json').read_text())
     assert sha256((GAME / 'overridable.json').read_bytes()).hexdigest() == (
-        'de42c7c66e288f3c7edd064a1a22b0731651a03884f95c9dfd6b63469ddf6b92')
+        '0ac72ea7bbb2764ae8cb604489fcbf9b2cb2e6c765d039a62d7f19acca9e10e4')
     override_texts.use_itanium()
     names = {m['name']: override_texts.demangled(m['name']) for m in marks}
-    events = [m for m in marks if names[m['name']] in PRESENTATION | SIMULATION]
-    assert len(events) == 34 and len(marks) == 568
+    controls = [m for m in marks if names[m['name']] in CONTROL_UI | CONTROL_SIM]
+    assert len(controls) == 55 and len(marks) == 623
+    for kind, expected in [('presentation', CONTROL_UI), ('simulation', CONTROL_SIM)]:
+        assert {names[m['name']] for m in controls if m['kind'] == kind} == expected
+    before = [m for m in marks if m not in controls]
+    assert sha256((json.dumps(before, indent=1) + '\n').encode()).hexdigest() == (
+        'de42c7c66e288f3c7edd064a1a22b0731651a03884f95c9dfd6b63469ddf6b92')
+    events = [m for m in before if names[m['name']] in PRESENTATION | SIMULATION]
+    assert len(events) == 34 and len(before) == 568
     for kind, expected in [('presentation', PRESENTATION), ('simulation', SIMULATION)]:
         found = {names[m['name']] for m in events if m['kind'] == kind}
         assert found == expected, found ^ expected
-    previous = [m for m in marks if m not in events]
+    previous = [m for m in before if m not in events]
     assert sha256((json.dumps(previous, indent=1) + '\n').encode()).hexdigest() == (
         'dc88d43c606ad4ba71aa3c0e604c21a7adf3a2498a21f9b268a6e8328fdb3b1f')
     prior = [m for m in previous if m['name'] not in EXTENSIONS]
@@ -117,6 +146,15 @@ def check():
     assert sha256((json.dumps(baseline, indent=1) + '\n').encode()).hexdigest() == (
         'b83ae01c45b67e4cd1994e67cf86f6db2e1637680eafe6336ab657c813e749b8')
     exports = symbols(HOST, '-gUj')
+    assert digest(exports) == '4dc9f097a291ad02123c8eb5d2c57fbb1db7e7b1c962b96cbe29b2dd3571834e'
+    new_methods = {'EEClient::ProcessLocalUserInput', 'EEServer::ProcessLocalUserInput',
+                   'EERenderObject::FillGhostRecord', 'EERenderObject::PrepareRecordPools'}
+    changes = {'_' + e['name'] + suffix for e in controls for suffix in ('$base', '$slot')}
+    changes.update('_' + e['name'] for e in controls
+                   if '::' not in names[e['name']] or names[e['name']] in new_methods)
+    assert changes <= exports and {'_' + e['name'] for e in controls} <= exports
+    exports -= changes
+    assert digest(exports) == 'a0a01f79b2096ab2b944efbac6123e9260b758f907aa7f23b457d0c20fa54fc0'
     symbols_added = {'_' + e['name'] + suffix for e in events for suffix in ('$base', '$slot')}
     symbols_added.update('_' + e['name'] for e in events if names[e['name']] in EVENT_GLOBALS)
     assert symbols_added <= exports, symbols_added - exports
@@ -151,14 +189,16 @@ def check():
     chains = {n for n in aoc if n.endswith('$next')}
     assert len(chains) == 410
     assert digest(chains) == '19a0495a9982f9fd6c1bece8d71a3bc3ff636b520ef5cfc15813bdb92b70fba0'
-    assert not aoc & (symbols_added | new | added | pane | {survivor})
+    assert not aoc & (changes | symbols_added | new | added | pane | {survivor})
     imports = symbols(AOC, '-uj')
+    expected_calls = {'EEComputerSlotColor', 'EECanShowCommands', 'EEPlaceWallLink'}
+    assert imports & changes == {'_' + e['name'] for e in controls if names[e['name']] in expected_calls}
     assert imports & added == {'_' + CREDIT, '_' + TAGS}, imports & added
 
     table = (GAME / 'EEModOverridables.c').read_text()
     expected_entries = [dict(name=name, kind=kind, signature=signature, unit='Empire Earth/' + source)
                         for name, (kind, signature, source) in (ADDED | EXTENSIONS).items()]
-    for mark in expected_entries + events:
+    for mark in expected_entries + events + controls:
         name, kind, unit = mark['name'], mark['kind'], mark['unit']
         assert marks.count(mark) == 1, name
         slot = marks.index(mark)
@@ -179,7 +219,7 @@ def check():
         ir = (AOC.parent / 'texts/Empire Earth' / (source + '.ll')).read_text()
         count = len(re.findall(r'\b(?:call|invoke) .*?@' + name + r'\(', ir))
         assert count == (2 if name == TAGS else 1), (source, count)
-    print('PASS 51 arm64 entries and caller checks, original host interface and 410 AoC chains')
+    print('PASS 106 arm64 entries and caller checks, original host interface and 410 AoC chains')
 
 
 if __name__ == '__main__':
