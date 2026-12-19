@@ -99,21 +99,56 @@ void GEModelManager::DumpAllLoadedMedia(FSFileSpec& inFile)
 // Returns the loaded model of that name (".cem" added), else finds, loads and registers it; NULL on failure
 GEModel* GEModelManager::LoadModel(const UString& inName, std::map<unsigned long, long>& ioTextures)
 {
+    return this->LoadModelInternal(inName, ioTextures, false, NULL, NULL);
+}
+
+// The manager holds the only reference while preparing a fresh model.
+// A declined or failed private load is discarded before the stock retry.
+GEModel* GEModelManager::AcquireModel(const UString& inName, std::map<unsigned long, long>& ioTextures,
+                                     bool (*inPrepare)(GEModel*, void*), void* inContext)
+{
+    if (inPrepare) {
+        std::map<unsigned long, long> theFrames = ioTextures;
+        GEModel* thePrivate = this->LoadModelInternal(inName, theFrames, true, inPrepare, inContext);
+        if (thePrivate != NULL)
+            return thePrivate;
+    }
+    return this->LoadModelInternal(inName, ioTextures, true, NULL, NULL);
+}
+
+GEModel* GEModelManager::LoadModelInternal(const UString& inName, std::map<unsigned long, long>& ioTextures,
+                                           bool inAcquire, bool (*inPrepare)(GEModel*, void*), void* inContext)
+{
     UString theFileName = inName + ".cem";
     FSFileSpec* theFile = NULL;
     GEModel* theModel = NULL;
     std::map<UString, GEModel*>::iterator theIter;
     TSScheduler::GetCurrentThreadIndex();
     this->mCriticalSection->Enter();
-    theIter = this->mModels.find(theFileName);
+    theIter = inPrepare ? this->mModels.end() : this->mModels.find(theFileName);
     if (theIter != this->mModels.end())
         theModel = theIter->second;
     else if (GEFindModelFile(this->mPath, theFileName, theFile) == kErrorOK) {   // the open format first
         if (theFile->Open(kFileAccessRead) == kErrorOK) {
             theModel = new GEModel(this);
             if (theModel->Load(*theFile, ioTextures, true) == kErrorOK) {
-                this->mModels[theFileName] = theModel;
-                this->mMemoryFootprint += theModel->SizeOf();
+                if (inPrepare && !inPrepare(theModel, inContext)) {
+                    theModel->UReferenceCounter::Dereference();
+                    theModel = NULL;
+                } else {
+                    if (inPrepare) {
+                        // Disjoint from file keys (always ending in .cem) and
+                        // CreateModel's numbered keys. RemoveModel uses identity.
+                        unsigned long theIndex = this->mModels.size();
+                        UString theKey;
+                        do {
+                            sprintf(theKey, "GEModelManager::Prepared(%lu)", theIndex++);
+                        } while (this->mModels.find(theKey) != this->mModels.end());
+                        this->mModels[theKey] = theModel;
+                    } else
+                        this->mModels[theFileName] = theModel;
+                    this->mMemoryFootprint += theModel->SizeOf();
+                }
             } else {
                 GEReportModelFile(theFile->GetVolume(), theFile->GetDirectory(), theFile->GetFile());
                 theModel->UReferenceCounter::Dereference();
@@ -125,6 +160,8 @@ GEModel* GEModelManager::LoadModel(const UString& inName, std::map<unsigned long
             GEReportModelFile(theFile->GetVolume(), theFile->GetDirectory(), theFile->GetFile());
         delete theFile;
     }
+    if (theModel != NULL && inAcquire)
+        theModel->Reference();
     this->mCriticalSection->Leave();
     TSScheduler::GetCurrentThreadIndex();
     return theModel;

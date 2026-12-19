@@ -33,6 +33,7 @@ std::vector<EEMedia*> gMediaTable;          // 0x4e8448 (EEMedia::Get/GetCount r
 #include "ee/EEPhysics.h"
 #include "ee/EmpireEarth.h"
 #include "ee/EEGraphicObject.h"
+#include "ee/EEMediaModel.h"
 #include "ee/EEWheel.h"
 #include "ee/EESoundObject.h"
 #include "ee/EEGlobalConstants.h"
@@ -722,6 +723,14 @@ long EEGraphicObject::FindTurretPart(GEModel* inModel, unsigned long& outIndex)
     return theResult;
 }
 
+// Only the first user reaches this call. mIsLoading stays set until
+// all model references and derived parts have been installed.
+EE_OVERRIDABLE(presentation)
+GEModel* EEGraphicObject::AcquireMediaModel(const EEMediaModel& inRequest)
+{
+    return gModelManager->AcquireModel(inRequest.mName, inRequest.mFrames, inRequest.mPrepare, inRequest.mContext);
+}
+
 // FUNCTION: EXE 0x4d85ed
 // Loads the object's models, textures, sounds and parts on first use (counting later uses); returns 9 if a
 // model failed
@@ -737,9 +746,12 @@ long EEGraphicObject::LoadMedia()
     sDatabaseLock.mLock->Enter();
     if (this->mMediaCount != 0) {
         this->mMediaCount++;
-        sDatabaseLock.mLock->Leave();
-        while (this->mIsLoading == true)
+        while (this->mIsLoading) {
+            sDatabaseLock.mLock->Leave();
             PlatSleep(1);
+            sDatabaseLock.mLock->Enter();
+        }
+        sDatabaseLock.mLock->Leave();
         return 0;
     }
     sDatabaseLock.mLock->Leave();
@@ -803,15 +815,11 @@ long EEGraphicObject::LoadMedia()
             }
         }
         if (this->mModel == NULL && this->mFileName != NULL && this->mFileName->GetLength() > 0) {
-            this->mModel = gModelManager->LoadModel(*this->mFileName, theFrames[14]);
-            if (this->mModel != NULL)
-                this->mModel->Reference();
+            this->mModel = this->AcquireMediaModel({*this->mFileName, theFrames[14], EEMediaModel::kRoot});
         }
         if (this->mShadowModel == NULL && this->mShadowModelName != NULL && this->mShadowModelName->GetLength() > 0) {
-            this->mShadowModel = gModelManager->LoadModel(*this->mShadowModelName, theNoFrames);
-            if (this->mShadowModel != NULL)
-                this->mShadowModel->Reference();
-            else
+            this->mShadowModel = this->AcquireMediaModel({*this->mShadowModelName, theNoFrames, EEMediaModel::kShadow});
+            if (this->mShadowModel == NULL)
                 theResult = 9;
         }
         theDescription.mCreateMIPMaps = this->mCreateMipMaps;
@@ -832,13 +840,11 @@ long EEGraphicObject::LoadMedia()
             }
             if (this->mModelNames[thePart] != NULL && this->mModelNames[thePart]->GetLength() > 0) {
                 if (this->mFrameCounts[thePart] > 4 && this->mSharesFrames[thePart])
-                    this->mModels[thePart] = gModelManager->LoadModel(*this->mModelNames[thePart],
-                        theFrames[theModelIndices.find(*this->mModelNames[thePart])->second]);
+                    this->mModels[thePart] = this->AcquireMediaModel({*this->mModelNames[thePart],
+                        theFrames[theModelIndices.find(*this->mModelNames[thePart])->second], thePart});
                 else
-                    this->mModels[thePart] = gModelManager->LoadModel(*this->mModelNames[thePart], theNoFrames);
-                if (this->mModels[thePart] != NULL)
-                    this->mModels[thePart]->Reference();
-                else
+                    this->mModels[thePart] = this->AcquireMediaModel({*this->mModelNames[thePart], theNoFrames, thePart});
+                if (this->mModels[thePart] == NULL)
                     theResult = 9;
             } else if (this->mModel != NULL) {
                 this->mModel->Reference();
@@ -860,10 +866,11 @@ long EEGraphicObject::LoadMedia()
         this->mIsLoading = false;
     } else {
         this->mMediaCount++;
-        sDatabaseLock.mLock->Leave();
-        while (this->mIsLoading == true)
+        while (this->mIsLoading) {
+            sDatabaseLock.mLock->Leave();
             PlatSleep(1);
-        sDatabaseLock.mLock->Enter();
+            sDatabaseLock.mLock->Enter();
+        }
     }
     sDatabaseLock.mLock->Leave();
     return theResult;
@@ -996,9 +1003,12 @@ long EEGraphicObject::UnloadMedia()
 {
     std::map<long, std::map<const GEModel*, EETagPointList*>*>::iterator theKind;
     std::map<const GEModel*, EETagPointList*>::iterator theModel;
-    while (this->mIsLoading == true)
-        PlatSleep(1);
     sDatabaseLock.mLock->Enter();
+    while (this->mIsLoading) {
+        sDatabaseLock.mLock->Leave();
+        PlatSleep(1);
+        sDatabaseLock.mLock->Enter();
+    }
     if (this->mMediaCount == 1) {
         this->mMediaCount = 0;
         if (this->mShadowModel != NULL) {
