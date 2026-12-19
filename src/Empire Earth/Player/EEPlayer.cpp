@@ -3716,6 +3716,14 @@ void EEPlayer::AddGatheredResource(long inIndex, long inAmount)
     this->AddResource(inIndex, inAmount);
 }
 
+// DEVIATION: let a simulation mod observe the credited player and victim
+// together, at the same point in both games, before the victim is torn down.
+EE_OVERRIDABLE(simulation)
+void EEPlayer::CreditKill(EEUnit* inVictim, long inSeries)
+{
+    this->mSavedGroups.Reset(inSeries, 1);
+}
+
 // FUNCTION: EXE 0x56b08a
 // Subtracts an amount from one of the player's resources
 void EEPlayer::TakeResource(long inIndex, long inAmount)

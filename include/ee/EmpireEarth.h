@@ -71,6 +71,7 @@ extern unsigned long& gStartTime;           // 0x5318d0 (EEClient 0xb80ef/EEServ
 // (provisional name and meaning; the campaign editor shows its fields through it)
 void EETranslateString(const UWideString& inText, UWideString& outText);
 void EEDisplayScenarioIntro();             // 0x27a470 (the briefing; provisional name)
+void EEExitAfterConfirmation();           // accepted in-game exit, after migration and playback checks
 void EEExitGame();                         // 0x27a93e (disconnects and leaves the game; provisional name)
 class EEUnit;
 // 0x27a737 (cdecl): the tile picked at inPoint (EEMap::PickScreenTile; true) or else the tile under it (false) and its
