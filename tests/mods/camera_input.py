@@ -31,6 +31,19 @@ def check_source(unit, src):
     stock = subprocess.check_output(['git', 'show', '31e2e5335192d37a7c8eb4b7253018d4d0cf4d8f:' +
                                      src.relative_to(root).as_posix()], cwd=root, text=True)
     s = src.read_text()
+    if unit == 'EEUserInterface':
+        # Verify the entire test callback and its insertion point. Still compare
+        # every other line, including the camera path, with the original source.
+        before = '        EEModUIRunCommandHandlers();\n'
+        after = '    if (!gFreeCamera) {\n'
+        assert stock.count(before + after) == 1
+        callback = """    // TEST ONLY: a direct multiplayer fixture owns its lobby controls here (EETestFixture.cpp).
+    if (this->mIsUpdating && !this->mIsQuitting) {
+        extern void EETestFixtureMultiplayerPass();
+        EETestFixtureMultiplayerPass();
+    }
+"""
+        stock = stock.replace(before + after, before + callback + after)
     if unit in ('UIManager', 'UIEditBox', 'EEUserInterface'):
         assert s.replace('EE_OVERRIDABLE(presentation)\n', '').replace('#include "ee/EEModOverride.h"\n', '') == \
             stock.replace('EE_OVERRIDABLE(presentation)\n', '').replace('#include "ee/EEModOverride.h"\n', '')

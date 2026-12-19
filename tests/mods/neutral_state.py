@@ -78,6 +78,21 @@ for path in ('UI Events/EEUIELobbyEvents.cpp', 'WONAPI/WONLobby/GameCode/EmpireE
                  '        if (inForm != NULL)\n            ' + button)
         assert current.count(guard) == current.count('EESeedGameRandom(TMGetTime());') == 1
         current = current.replace(guard, button).replace('EESeedGameRandom(TMGetTime());', 'srand(TMGetTime());')
+    else:
+        # Pin the direct-IP fixture branch and retain a whole-file comparison.
+        original = """bool EEIsMultiplayerGame(bool inFlag)
+{
+    return inFlag ? gGameOptions.mIsMultiplayer : true;
+}"""
+        direct = """bool EEIsMultiplayerGame(bool inFlag)
+{
+    // TEST ONLY: direct IP uses the in-game lobby. The server assigns open slots and the client opens the
+    // lobby on acceptance, instead of expecting WON to have done both. Keep the multiplayer game options intact.
+    extern bool EETestFixtureDirectLobby();
+    return inFlag ? gGameOptions.mIsMultiplayer && !EETestFixtureDirectLobby() : true;
+}"""
+        assert old.count(original) == 1
+        old = old.replace(original, direct)
     assert current.count('EEFindDisplayedGameOptionChoice(') == 1
     assert current.replace('EEFindDisplayedGameOptionChoice(', 'EEFindGameOptionChoice(') == old
 for path, name in [('UI Events/EEUIELobbyEvents.cpp', 'void LobbyShowGameOptions'),

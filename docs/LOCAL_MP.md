@@ -27,6 +27,9 @@ Strings, both WON configuration files, and the AoC Config, Data, Strings and
 data.lua under Contents/Resources and Mods/Art of Conquest as appropriate.
 For the AI test include the freshly built Mods/Age of AI folder. Keep user
 files and writable directories such as Users and Saved Games out of the app.
+Exclude conversion logs (including Data/Db/converteroutput.log and
+Data/Db/converterverification.log) before signing. The stager filters logs
+from its copies, so sealing them in the input invalidates copy signatures.
 Sign native modules before signing the app. Verify with `codesign --verify
 --strict` and the AI checkout's `tests/macos_bundle.py --game "$GAME" --app "$APP"`.
 The executable must contain the loopback marker. The marker and signatures
@@ -71,7 +74,9 @@ logical services to 127.0.0.1. The host gets offsets 0–15 and the client
 16–31, eight fixed and eight dynamic per protocol. Base defaults to 43000
 and must be in 40000–49000. Socket preflight briefly binds and releases
 the range. A competing bind can still fail the run. Direct IP skips the
-WON lobby. The fixture uses the game's slot assignment, ready messages,
+WON lobby and the main menu Multiplayer button. The Age of AI menu
+guard remains enabled by default. This test does not enable player-facing
+multiplayer. The fixture uses the game's slot assignment, ready messages,
 start checks, mod transfer and world creation. Production ports and
 adapter discovery remain available to ordinary builds and sessions.
 

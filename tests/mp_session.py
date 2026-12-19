@@ -73,6 +73,8 @@ while True:
                 phase = 'lobby'
             elif action == 'mp_join':
                 assert not host and (run / 'hosted').exists()
+                if mode == 'timeout':
+                    continue
                 (run / 'joined').touch()
                 phase = 'lobby'
             elif action == 'mp_ready':
@@ -116,6 +118,8 @@ class Pair(unittest.TestCase):
             args = mp.parser().parse_args(['--app', directory, '--out', directory, '--ticks', '200',
                                            '--timeout', '5', '--duration', '5'])
             args.ai = mode != 'classic'
+            if mode == 'timeout':
+                args.timeout = 2
             paths = {}
             for role in mp.ROLES:
                 root = run / role
@@ -159,6 +163,24 @@ class Pair(unittest.TestCase):
                              ('no-transport', 'no-transport-proof')]:
             with self.subTest(mode=mode):
                 self.exercise(mode, reason)
+
+    def test_join_timeout(self):
+        self.exercise('timeout', 'timeout-joined')
+
+    def test_reserved_and_occupied_ports(self):
+        with tempfile.TemporaryDirectory() as root, patch.object(mp, 'check_idle'), \
+                patch.object(mp, 'Path', return_value=Path(root)), patch.object(mp.socket, 'socket') as factory:
+            bind = factory.return_value.__enter__.return_value.bind
+            bind.side_effect = OSError()
+            with self.assertRaisesRegex(mp.Failure, 'loopback-port-unavailable-43000'):
+                with mp.reservation(43000):
+                    self.fail('occupied port accepted')
+            bind.reset_mock(side_effect=True)
+            with mp.reservation(43000):
+                self.assertEqual(bind.call_count, 64)
+                with self.assertRaisesRegex(mp.Failure, 'pair-already-running'):
+                    with mp.reservation(44000):
+                        self.fail('second reservation accepted')
 
     def test_existing_game(self):
         with patch.object(mp.subprocess, 'run') as call:
