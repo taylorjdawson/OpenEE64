@@ -17,7 +17,7 @@ remain unverified.
 |---|---|---|
 | [A0 · #1](https://github.com/taylorjdawson/OpenEE64/issues/1) | [Source and tests](https://github.com/taylorjdawson/OpenEE64/tree/dbd81c9d4a9afb902ca04d455d0a88c069905a62) recovered. [Build report](A0.md) | Keep this classic baseline separate. Late-game takeoff and visual shoreline checks remain open. |
 | [A1 · #5](https://github.com/taylorjdawson/OpenEE64/issues/5) | [Combined source](https://github.com/taylorjdawson/OpenEE64/tree/d7593628fe92b0d88f5abd11466957158845258e) and [test record](BUILD_107.md) | Verify a new two-Mac match and a coordinated save and reload. |
-| [A2 · #7](https://github.com/taylorjdawson/OpenEE64/issues/7) | [127 matched overrides](PAIRING.md#results-and-next-work). All seven direct AI gaps cleared offline. Strict check blocks linking. | Start with [typed pane clipping and the remaining callers](https://github.com/taylorjdawson/Empire-Earth-Age-of-AI/blob/8b9f2ddfc7c91838667f65b62b6bdc2fdb490402/docs/handoffs/a2-integration.md#next-split). |
+| [A2 · #7](https://github.com/taylorjdawson/OpenEE64/issues/7) | [Pane clipping and subgroup lifetime](PAIRING.md#results-and-next-work) checked offline. Strict check blocks linking. | Pick an [engine work area](https://github.com/taylorjdawson/Empire-Earth-Age-of-AI/blob/7242c5786d64aaf659a7261651f79d94beae67f3/docs/handoffs/a2-integration.md#next-split) or take diplomacy form creation. Report the remaining calls after each change. |
 | A3 · AoC behavior | Waiting on A1 and A2 | Verify module order, economy, transport, attacks and recovery after reload. |
 | [A4 · #3](https://github.com/taylorjdawson/OpenEE64/issues/3) | [Two-Mac protocol](https://github.com/taylorjdawson/OpenEE64/blob/6f5103f1f16a71d5d50e34fd45cd3ec7e93c9490/docs/age-of-ai/MULTIPLAYER.md) and [fixed trial](https://github.com/taylorjdawson/OpenEE64/blob/6bfde00df17f8ea7fa4ad3d1081b18a125909f4f/docs/age-of-ai/SYNC_OBSERVERS.md) | Independently pin content, settings, override order and builds before the PT 0–15 trial. Observer code is separate from 1.0.7. |
 | [Diagnostics · #4](https://github.com/taylorjdawson/OpenEE64/issues/4) | [Local launcher and instructions](https://github.com/taylorjdawson/OpenEE64/blob/d7593628fe92b0d88f5abd11466957158845258e/tools/macos107/Readme.txt) | Check paired coverage, long games and frame, tick and input latency with recording on and off. Keep uploads disabled. |
@@ -36,14 +36,14 @@ slot through #5 before launching a test.
 - **A0 and A1.** The Stability rebuild matched the previous package over
   408 common ticks on both maps. Opening comparisons only cover shared
   ticks. See [1.0.7](BUILD_107.md) for the separate candidate.
-- **A2.** [Engine a1508130](https://github.com/taylorjdawson/OpenEE64/tree/a15081308a142f1abcd308e1e9b656cc068763d8) and
-  [AI 8b9f2ddf](https://github.com/taylorjdawson/Empire-Earth-Age-of-AI/tree/8b9f2ddfc7c91838667f65b62b6bdc2fdb490402)
-  matched 127 of 127 chains with zero ABI conflicts. The host retained
-  all 517 previous entries and 410 AoC overrides. Five new entries cover
-  visibility, exit confirmation, kill credit, escape order and damage display.
-  Ten binding tests, nineteen offline fixtures and four project checks passed.
-  Linking remains blocked by one UI adapter, 544 called placeholder functions
-  and 170 unavailable installers. No live A2 test ran.
+- **A2.** [Engine e8ed25ed](https://github.com/taylorjdawson/OpenEE64/tree/e8ed25ed311cd0720500e5a4fe81b6bafb102d8b) and
+  [AI 7242c578](https://github.com/taylorjdawson/Empire-Earth-Age-of-AI/tree/7242c5786d64aaf659a7261651f79d94beae67f3)
+  matched all 127 overrides with zero ABI conflicts. The host kept 522
+  marks and 410 AoC chains. Twelve binding tests, 25 offline fixtures and
+  four project checks passed. No unbound adapters remain. The strict
+  check still reports 460 called placeholders and 168 failed installers.
+  Rebuild both components together. The new UI layout and subgroup
+  simulation require matching builds. No live A2 test ran.
   See [the original inventory](https://github.com/taylorjdawson/OpenEE64/blob/70ff4c986d87cafe8e4a491fb31d0f7fca6e89f9/docs/age-of-ai/INVENTORY.md)
   and [engine comparison](https://github.com/taylorjdawson/OpenEE64/blob/f2d4f692618623cd7fe6969ea10104463d30d8cb/docs/age-of-ai/CHAINS.md)
   for the historical controls. No A2 changes ship with 1.0.7.
