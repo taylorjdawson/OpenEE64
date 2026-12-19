@@ -1405,6 +1405,7 @@ void EEEffectManager::ReplaceUnit(EEUnit* inOld, EEUnit* inNew)
 // FUNCTION: EXE 0x507450
 // Updates the goal markers, destroys the queued effects, then steps every effect, removing those that finish
 // (Step returns 7)
+EE_OVERRIDABLE(simulation)
 void EEEffectManager::Update()
 {
     this->mGoals.Update();

@@ -462,6 +462,13 @@ void EEUnit::LoadMedia(bool inIsFoundation)
         gDataPreLoading->PostLoadUnitClass(this->mPlayer->mPlayerID, this->mUnitClass->mUnitType);
 }
 
+// DEVIATION: isolate the death effect of a simple unit. Kill still owns sound and all removal work.
+EE_OVERRIDABLE(simulation)
+void EECreateUnitDeathEffect(EEEffectManager* inManager, EEUnit* inUnit, EEGraphicEffect* inEffect)
+{
+    inManager->CreateUnitEffect(inUnit, inEffect, NULL, 0, 0, 0);
+}
+
 // FUNCTION: EXE 0x62975a
 // Kills the unit: updates sight and doppelgangers, plays a simple unit's death effect and sound, empties farms and
 // citizens, takes it off the minimap and camera and reports a simple unit lost
@@ -483,7 +490,7 @@ void EEUnit::Kill(bool inKilled, bool inKeepResearch, bool inOther)
     this->mHitPoints = 0;
     if (this->mComplexUnit == NULL && inKilled) {
         if (this->mUnitClass->mDeathEffect != NULL)
-            gEffectManager->CreateUnitEffect(this, this->mUnitClass->mDeathEffect, NULL, 0, 0, 0);
+            EECreateUnitDeathEffect(gEffectManager, this, this->mUnitClass->mDeathEffect);
         EESoundObject* theSound = this->mStats->mDeathSound;
         if (theSound != NULL) {
             this->mUnitClass->GetSoundParameters(this, theSound, &theVolume, &thePan, &thePitch);
