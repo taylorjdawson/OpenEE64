@@ -4,7 +4,7 @@
 // fixture itself. It does nothing unless EE_TEST_UI names a directory (the two hooks at the end of this file: unless
 // EE_TEST_SEED / EE_TEST_SYNC are set).
 //
-// Every 250 ms a thread of its own (never the render or UI thread) takes the UI manager's lock and
+// Every 250 ms a thread of its own (with EE_TEST_MP_ROLE, the UI pass instead) takes the UI manager's lock and
 //   - writes <dir>/ui-state.txt (atomically: .tmp + rename) in the bridge's format: "form <id> controls <n>",
 //     "command <seq>", "pid <pid>", "stack <ids>", "control <i>" (controls with a 0x3f0 trigger event),
 //     "combo <i> sel <s> lines <n> a|b|..", "check <i> <0|1>", "list <i> sel <s> lines <n> a|b|.."; plus the
@@ -26,6 +26,7 @@
 #include <list>
 #include <thread>
 #include <chrono>
+#include <atomic>
 #ifndef _WIN32
 #include <unistd.h>
 #else
@@ -51,6 +52,7 @@
 #include "lle/TMPoll.h"
 #include "lle/TSCriticalSection.h"
 #include "lle/TSScheduler.h"
+#include "lle/TSReadWriteLock.h"
 #include "lle/SESample.h"
 #include "lle/SESMInstanceNode.h"
 #include "lle/SESoundManager.h"
@@ -91,6 +93,8 @@
 #include "lle/FSRestorable.h"
 #include "ee/EmpireEarth.h"
 #include "ee/EEAction.h"
+#include "ee/EEAJoinOrHostAGame.h"
+#include "ee/EEModJoin.h"
 #include "ee/EEARemovePlayer.h"
 #include "ee/EEMessage.h"
 #include "ee/EECommunications.h"
@@ -135,6 +139,180 @@ namespace {
 
 const unsigned long kTriggerEvent = 0x3f0;
 unsigned long sLastCommand = 0;
+
+// One direct-IP game per isolated test profile. Only the UI thread touches this state after EETestFixtureStart,
+// which precedes EEUserInterface::Run. The network threads only need to know which lobby owns the connection.
+std::atomic<bool> sDirectLobby(false);
+struct Multiplayer {
+    std::string directory;
+    const char* role = "invalid";
+    std::string phase = "idle";
+    const char* error = "none";
+    bool host = false;
+    unsigned long mods = 0;
+    unsigned long computers = 2;
+    unsigned humans = 0, ai = 0, ready = 0;
+    bool joined = false, canStart = false, startRequested = false;
+
+    void Fail(const char* inWhy)
+    {
+        phase = "error";
+        error = inWhy;
+    }
+
+    void Configure(const char* inDirectory, const char* inRole)
+    {
+        directory = inDirectory;
+        host = !strcmp(inRole, "host");
+        if (!host && strcmp(inRole, "client"))
+            return Fail("role");
+        role = host ? "host" : "client";
+        const char* port = getenv("EE_TEST_MP_PORT");
+        unsigned long base = port ? strtoul(port, NULL, 10) : 0;
+        if (!base || base > 65535 || port[strspn(port, "0123456789")])
+            return Fail("port");
+        const char* count = getenv("EE_TEST_MP_AI");
+        if (count) {
+            computers = strtoul(count, NULL, 10);
+            if (!*count || count[strspn(count, "0123456789")] || computers > 6)
+                return Fail("ai");
+        }
+        // Direct IP has no WON preflight. The driver compares mods on both peers before joining. The engine's
+        // direct transfer mode still offers, waits for and seals the real host settings and synced files.
+        mods = gModManager.GetModsChecksum();
+        if (EEModRunsSimulation() && !getenv("EE_TEST_MOD_JOIN_DIRECT"))
+            return Fail("mod-transfer");
+    }
+
+    void Observe(UIForm* form)
+    {
+        if (!form || !sDirectLobby || phase == "error")
+            return;
+        if (!gCommunications || gCommunications->IsServer() != host)
+            return Fail("endpoint");
+        // EEMStartLoading sets the human count and session flag before posting the splash. A game requires
+        // the actual main game form, a built world and both human players in the agreed order (World is 0).
+        bool mainGame = gUIManager->IsFormOnStack(gUIManager->GetFormByID(kFormMainGame));
+        if (mainGame || form->GetFormID() == kFormSplash) {
+            if (!gCommunications->GetIsMultiplayerSession() || gCommunications->GetNumHumanPlayers() != 2)
+                return Fail("session");
+            if (!mainGame) {
+                phase = "starting";
+                return;
+            }
+            if (phase != "game") {
+                gWorld.mLock->ReadLock();
+                bool valid = gWorld.mMap && gPhysics && gWorld.GetNumPlayers() == 3 + computers &&
+                             gWorld.mCurrentPlayer == (host ? 1 : 2);
+                for (unsigned i = 1; valid && i < 3 + computers; ++i)
+                    valid = gWorld.GetPlayer(i) && gWorld.GetPlayer(i)->IsHuman() == (i <= 2);
+                gWorld.mLock->ReadUnlock();
+                if (!valid)
+                    return Fail("world");
+                phase = "game";
+            }
+            return;
+        }
+        if (phase == "game")
+            return Fail("left-game");
+        if (form->GetFormID() != kFormLobby)
+            return;
+
+        // Server assignment and the client's full player updates are asynchronous. Wait for the actual local
+        // slot and the open form's handlers. Only change the host's empty rows, through the ordinary combo events.
+        unsigned local = host ? 0 : 1;
+        UICheckBox* check = dynamic_cast<UICheckBox*>(form->GetControl(12 + local));
+        if (!check || !check->GetTriggerEvent(kControlTriggerButtonUp))
+            return;
+        bool layout = true, allReady = true;
+        bool change[16] = {};
+        humans = ai = ready = 0;
+        gGameOptions.mLock->ReadLock();
+        for (unsigned i = 0; i < 16; ++i) {
+            const EEGameOptionsPlayer& player = gGameOptions.mPlayers[i];
+            if (player.mType == 1) {
+                ++humans;
+                if (player.mIsReady)
+                    ++ready;
+            } else if (player.mType == 0)
+                ++ai;
+            if ((player.mType == 1 || player.mType == 0) && !player.mIsReady)
+                allReady = false;
+            if (player.mSlot != i || player.mIsLocal != (i == local))
+                layout = false;
+            if (i < 2) {
+                if (player.mType != 1 && !(host && i == 1 && player.mType == 3))
+                    layout = false;
+            } else if (player.mType != (i < 2 + computers ? 0 : 4)) {
+                layout = false;
+                change[i] = host && player.mType == 3;
+            }
+        }
+        bool valid = gGameOptions.mIsMultiplayer && !gGameOptions.mLoadType;
+        gGameOptions.mLock->ReadUnlock();
+        if (!valid)
+            return Fail("options");
+        joined = layout && humans == 2;
+        canStart = joined && allReady;
+        if (layout) {
+            phase = "lobby";
+            return;
+        }
+        if (phase != "hosting" || humans != 1)
+            return;
+        for (unsigned i = 2; i < 16; ++i) {
+            if (!change[i])
+                continue;
+            UIComboBox* box = dynamic_cast<UIComboBox*>(form->GetControl(30 + i));
+            if (!box || !box->GetTriggerEvent(kControlTriggerSelectionChanged) || !box->GetListBox() ||
+                box->GetListBox()->GetLineCount() != 3)
+                return;
+            box->SetCurrentSelection(i < 2 + computers ? 1 : 2);   // open / computer / closed
+        }
+    }
+
+    void Command(const char* op, UIForm* form)
+    {
+        if (phase == "error")
+            return;
+        if (!strcmp(op, host ? "mp_host" : "mp_join")) {
+            if (phase != "idle" || form->GetFormID() != kFormMainMenu)
+                return Fail("menu");
+            // The direct action reads the last random map options. Start both isolated profiles from engine
+            // defaults. The host distributes the options and start seed in the ordinary communications stream.
+            EEGameOptions defaults;
+            defaults.SetDefaults();
+            gGamePreferences.GetSettings().mGameOptions = defaults;
+            sDirectLobby = true;
+            phase = host ? "hosting" : "joining";
+            EEAction* action = new EEAJoinOrHostAGame(host ? 0 : 2, UWideString(host ? "TestHost" : "TestClient"),
+                                                     UWideString(host ? "LocalTest" : "127.0.0.1"));
+            gUserInterface->PostAction(action);
+            action->Dereference();
+            return;
+        }
+        if (phase != "lobby" || startRequested || !joined || form->GetFormID() != kFormLobby)
+            return Fail("lobby");
+        if (!strcmp(op, "mp_ready")) {
+            UICheckBox* check = dynamic_cast<UICheckBox*>(form->GetControl(host ? 12 : 13));
+            if (!check || !check->GetTriggerEvent(kControlTriggerButtonUp))
+                return Fail("ready-control");
+            check->SetChecked(true);
+            if (!check->GetIsChecked())
+                return Fail("ready-disabled");
+            // SetChecked fires Checked. The lobby handles ButtonUp, which sends the guaranteed ready messages.
+            check->FireTriggerEvent(kControlTriggerButtonUp);
+        } else if (host && !strcmp(op, "mp_start")) {
+            UIControl* start = form->GetControl(kLobbyStartGameButton);
+            if (!canStart || !start || !start->GetTriggerEvent(kControlTriggerButtonUp))
+                return Fail("start");
+            // EEUIELEStart runs LobbyCheckStart (including mod overrides) and sends EEMStartLoading.
+            startRequested = true;
+            start->FireTriggerEvent(kControlTriggerButtonUp);
+        } else
+            Fail("command");
+    }
+} sMP;
 
 void PrintText(FILE* outFile, const char* inText)
 {
@@ -190,6 +368,10 @@ void Execute(const std::string& inDirectory, UIForm* inForm, unsigned long inFor
     if (theFields < 4 || theSeq <= sLastCommand)
         return;
     sLastCommand = theSeq;
+    if (!sMP.directory.empty() && !strncmp(theOp, "mp_", 3)) {
+        sMP.Command(theOp, inForm);
+        return;
+    }
     const char* theVerdict = "rejected";
     UIControl* theControl = (a == inFormID && b < inForm->GetControlCount()) ? inForm->GetControl(b) : NULL;
     if (theControl && !strcmp(theOp, "click") && theControl->GetTriggerEvent(kTriggerEvent)) {
@@ -237,6 +419,11 @@ void Poll(const std::string& inDirectory)
         unsigned long theCount = theForm ? theForm->GetControlCount() : 0;
         fprintf(theState, "form %lu controls %lu\n", theFormID, theCount);
         fprintf(theState, "command %lu\n", sLastCommand);
+        if (!sMP.directory.empty()) {
+            sMP.Observe(theForm);
+            fprintf(theState, "mp role %s phase %s humans %u ai %u ready %u error %s mods %lu\n",
+                    sMP.role, sMP.phase.c_str(), sMP.humans, sMP.ai, sMP.ready, sMP.error, sMP.mods);
+        }
 #ifdef _WIN32
         fprintf(theState, "pid %lu\n", (unsigned long)_getpid());
 #else
@@ -283,6 +470,27 @@ void Poll(const std::string& inDirectory)
 }
 
 }   // namespace
+
+bool EETestFixtureDirectLobby()
+{
+    return sDirectLobby;
+}
+
+// RunPass, after the UI has consumed its events and actions. No detached worker touches multiplayer controls.
+void EETestFixtureMultiplayerPass()
+{
+    if (sMP.directory.empty())
+        return;
+    typedef std::chrono::steady_clock Clock;
+    static Clock::time_point next;
+    static bool polling = false;
+    if (polling || Clock::now() < next)
+        return;
+    polling = true;
+    Poll(sMP.directory);
+    next = Clock::now() + std::chrono::milliseconds(250);
+    polling = false;
+}
 
 extern long gU531CF0;                       // EEPhysics.cpp: the count of input messages processed
 extern unsigned long& gContinentManagerChecksum;
@@ -598,6 +806,10 @@ void EETestFixtureStart()
     const char* theDirectory = getenv("EE_TEST_UI");
     if (!theDirectory || !*theDirectory)
         return;
+    if (const char* theRole = getenv("EE_TEST_MP_ROLE")) {
+        sMP.Configure(theDirectory, theRole);
+        return;
+    }
     std::string theCopy(theDirectory);
     fprintf(stderr, "TEST UI fixture on %s\n", theCopy.c_str());
     std::thread([theCopy]() {

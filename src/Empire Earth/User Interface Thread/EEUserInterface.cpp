@@ -986,6 +986,11 @@ void EEUserInterface::RunPass()
     // DEVIATION (mods): the open forms' "command" handlers, on this thread (ee/EEModUI.h)
     if (!this->mIsQuitting)
         EEModUIRunCommandHandlers();
+    // TEST ONLY: a direct multiplayer fixture owns its lobby controls here (EETestFixture.cpp).
+    if (this->mIsUpdating && !this->mIsQuitting) {
+        extern void EETestFixtureMultiplayerPass();
+        EETestFixtureMultiplayerPass();
+    }
     if (!gFreeCamera) {
         sLastTime = TMGetTime();
     } else {

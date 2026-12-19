@@ -412,7 +412,10 @@ const GUIString& EELobbyFn2988E9()
 // Returns whether the game is multiplayer when the flag is set, true otherwise
 bool EEIsMultiplayerGame(bool inFlag)
 {
-    return inFlag ? gGameOptions.mIsMultiplayer : true;
+    // TEST ONLY: direct IP uses the in-game lobby. The server assigns open slots and the client opens the
+    // lobby on acceptance, instead of expecting WON to have done both. Keep the multiplayer game options intact.
+    extern bool EETestFixtureDirectLobby();
+    return inFlag ? gGameOptions.mIsMultiplayer && !EETestFixtureDirectLobby() : true;
 }
 
 // FUNCTION: EXE 0x6989b8
