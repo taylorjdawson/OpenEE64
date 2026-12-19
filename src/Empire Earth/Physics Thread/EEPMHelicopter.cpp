@@ -28,6 +28,8 @@
 #include "ee/EEUGHealUnit.h"
 #include "ee/EEUGCastCalamity.h"
 #include "ee/EEEffectManager.h"
+#include "ee/EEAircraftEffects.h"
+#include "ee/EEModOverride.h"
 #include "ee/EEAreaUtilities.h"
 #include "ee/EEPhysicsModel.h"
 
@@ -320,6 +322,19 @@ long EEPMHelicopter::SpeedMode(EEComplexUnit* inUnit, float inDistance, float in
     return theResult;
 }
 
+// DEVIATION (Age of AI): allow another producer to supply these effects. Creating one assigns a handle.
+EE_OVERRIDABLE(simulation)
+long EEHelicopterCrashEffect(EEEffectManager* inManager, EEUnit* inUnit, EEGraphicEffect* inEffect)
+{
+    return inManager->CreateUnitEffect(inUnit, inEffect, NULL, 0, 0, 0);
+}
+
+EE_OVERRIDABLE(simulation)
+long EEHelicopterCrashSplash(EEEffectManager* inManager, GE3DPoint& inPoint, EEGraphicEffect* inEffect)
+{
+    return inManager->CreatePlacedEffect(inPoint, inEffect, NULL);
+}
+
 // NEAR: out-of-line EEMap::GetTile (0x402f85) and imported SetPosition calls in the original: inline budget
 // FUNCTION: EXE 0x559507
 // Crashes the shot-down helicopter: spins and pitches it down, splashes on reaching water and stops
@@ -413,14 +428,14 @@ void EEPMHelicopter::Step2(EEComplexUnit* inUnit)
             inUnit->SetAnimation(5, -1, 0);
             if (theTile->GetHeight() < 0.0f && inUnit->mUnitClass->mSplashEffect) {
                 GE3DPoint theSplash(theNew.GetX(), theNew.GetY(), 0.0f);
-                gEffectManager->CreatePlacedEffect(theSplash, inUnit->mUnitClass->mSplashEffect, NULL);
+                EEHelicopterCrashSplash(gEffectManager, theSplash, inUnit->mUnitClass->mSplashEffect);
             }
         }
     }
     if (theNew.GetZ() < theTile->GetHeight()) {
         inUnit->SetVelocity(0.0f);
         if (theTile->GetHeight() >= 0.0f && inUnit->mUnitClass->mDeathEffect)
-            gEffectManager->CreateUnitEffect(inUnit, inUnit->mUnitClass->mDeathEffect, NULL, 0, 0, 0);
+            EEHelicopterCrashEffect(gEffectManager, inUnit, inUnit->mUnitClass->mDeathEffect);
     }
     inUnit->SetTransformation(theTransformation, true);
 }
