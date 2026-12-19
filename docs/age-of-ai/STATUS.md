@@ -20,7 +20,7 @@ tests. Keep existing matches on their matching builds.
 |---|---|---|---|
 | [A0 · #1](https://github.com/taylorjdawson/OpenEE64/issues/1) | Ready | — | Reconstruct 1.0.6 and publish the reviewed source and fixture revisions on the fork. Repeat the focused checks. |
 | A1 | Waiting on A0 | — | Rebuild the newer engine with AoC and classic AI. Check the minimap, save round trip and paired control. |
-| [A2 · #7](https://github.com/taylorjdawson/OpenEE64/issues/7) | 534 arm64 marks checked offline | — | Run the paired module controls and resolve remaining bindings before any game trial. |
+| [A2 · #7](https://github.com/taylorjdawson/OpenEE64/issues/7) | 568 arm64 marks checked offline | — | Run the paired module controls and resolve remaining bindings before any game trial. |
 | A3 | Waiting on A1–A2 | — | Prove actual AoC behavior, module ordering and continued play after reload. |
 | [A4 · #3](https://github.com/taylorjdawson/OpenEE64/issues/3) | Ready for test design | — | Define compatibility fields and state comparison now. Verify join, replay and persistence on A3. |
 | A5 | Waiting on A4 | — | Run the release matrix on one candidate and link the results before a release decision. |
@@ -31,6 +31,34 @@ shared engine changes with A1. Keep the existing
 separate and compare its findings against A1 and A4.
 
 ## Evidence at handoff
+
+- **A2 · Engine events.** From `7ee717cf`, the clean `e534608a` build
+  compiled 1,432 host units and 172 native AoC units. Nine presentation
+  and 25 simulation entries preserve the previous 534 marks and add 79
+  exports for 39,153 total. All 410 AoC chains match. The optional AoC
+  archive preference at `f2f2c87` applies only to data preparation from
+  two installs. The default order is unchanged. No retail data was used.
+  With the [paired setup](https://github.com/taylorjdawson/OpenEE64/blob/develop/docs/age-of-ai/PAIRING.md),
+  run these checks from the engine root.
+
+  ```sh
+  "$PY" -IB tools/override_entry.py check
+  "$PY" -IB tools/xbuild.py game --game ee --target macos-arm64 -j 11
+  for t in startup map_persistence
+  do
+      "$PY" -IB tests/mods/$t.py --check-target || exit 1
+  done
+  for t in mixer editor_placement ai_entries aoc_data_order
+  do
+      "$PY" -IB tests/mods/$t.py || exit 1
+  done
+  "$PY" -IB tests/mods/render_walk.py 7ee717cf
+  ```
+
+  Stock comparisons, compiled callers, save layout, join version, minimap,
+  paratrooper and terrain regressions passed. A first probe before AoC
+  linking lacked its binary. The completed build passed the full target
+  checks. Use the paired handoff for AI results. No match ran.
 
 - **A2 · Engine bindings.** On top of `e8ed25ed`, build `b06c037c`
   passed `python3 -IB tools/override_entry.py check` and

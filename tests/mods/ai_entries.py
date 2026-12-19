@@ -4,6 +4,10 @@ import json
 from pathlib import Path
 import re
 import subprocess
+import sys
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'tools'))
+import override_texts
 
 GAME = Path(__file__).resolve().parents[2] / 'build/xbuild/macos-arm64/game'
 HOST = GAME / 'empire-earth'
@@ -57,6 +61,29 @@ NEW_GLOBALS = {
 }
 
 
+# The two pre-existing PlaceUnit and DeleteUnit entries remain part of the
+# old ordered control. Only new marks may contribute slots here.
+PRESENTATION = {
+    'SEConductor::SetMusicFolder', 'SEMixer::PlayChannel', 'SEMixer::SetChannelSample', 'SEMixer::SetSampleVolume',
+    'SESoundManager::Play', 'SESoundManager::PlayAndReturnReferencedNode', 'SESoundManager::SetMaxChannels',
+    'EEGraphics::RenderTo', 'EERenderObject::WalkVisibleTiles',
+}
+SIMULATION = {
+    'EEParseCommandLine', 'EELoadGameFromCommandLine', 'WriteSaveGame', 'EEGameStateLoader::Load',
+    'EELoadGameStateMemory', 'EEPlayer::ExecuteLocalSelection', 'EEMSelectUnits::PackUnits',
+    'EEMap::PaintTerrainRect', 'EEMap::PaintEditorColors', 'EEInstallTerrainPalette', 'EEEditorCanPlant',
+    'EEPreviewEditorPlacement', 'LoadSavedGameFile', 'EEAUndo::Virtual4', 'EEARedo::Virtual4',
+    *('EESEA' + action + '::Virtual4' for action in (
+        'CreateBlankMap', 'CreateRandomMap', 'MoveUnit', 'PaintArea', 'PaintElevation',
+        'PaintMoutains', 'PaintTerrain', 'PlaceGate', 'PlaceWall', 'RotateUnits')),
+}
+EVENT_GLOBALS = {
+    'EEMSelectUnits::PackUnits', 'EEPlayer::ExecuteLocalSelection', 'EELoadGameStateMemory',
+    'EEMap::PaintEditorColors', 'EEInstallTerrainPalette', 'EEEditorCanPlant', 'EEPreviewEditorPlacement',
+    'EERenderObject::WalkVisibleTiles', 'SEMixer::PlayChannel', 'SEMixer::SetChannelSample', 'SEMixer::SetSampleVolume',
+}
+
+
 def digest(names):
     return sha256(''.join(name + '\n' for name in sorted(names)).encode()).hexdigest()
 
@@ -69,8 +96,20 @@ def check():
     for binary in HOST, AOC:
         assert subprocess.check_output(['lipo', '-archs', binary], text=True).strip() == 'arm64'
     marks = json.loads((GAME / 'overridable.json').read_text())
-    prior = [m for m in marks if m['name'] not in EXTENSIONS]
-    assert len(prior) == 522 and len(marks) == 522 + len(EXTENSIONS)
+    assert sha256((GAME / 'overridable.json').read_bytes()).hexdigest() == (
+        'de42c7c66e288f3c7edd064a1a22b0731651a03884f95c9dfd6b63469ddf6b92')
+    override_texts.use_itanium()
+    names = {m['name']: override_texts.demangled(m['name']) for m in marks}
+    events = [m for m in marks if names[m['name']] in PRESENTATION | SIMULATION]
+    assert len(events) == 34 and len(marks) == 568
+    for kind, expected in [('presentation', PRESENTATION), ('simulation', SIMULATION)]:
+        found = {names[m['name']] for m in events if m['kind'] == kind}
+        assert found == expected, found ^ expected
+    previous = [m for m in marks if m not in events]
+    assert sha256((json.dumps(previous, indent=1) + '\n').encode()).hexdigest() == (
+        'dc88d43c606ad4ba71aa3c0e604c21a7adf3a2498a21f9b268a6e8328fdb3b1f')
+    prior = [m for m in previous if m['name'] not in EXTENSIONS]
+    assert len(prior) == 522 and len(previous) == 522 + len(EXTENSIONS)
     assert sha256((json.dumps(prior, indent=1) + '\n').encode()).hexdigest() == (
         '08f460d7d9a47ecad91ee61a21dd27cc883fdc6a05e7810374ff5a729e8eddbe')
     baseline = [m for m in prior if m['name'] not in ADDED]
@@ -78,6 +117,12 @@ def check():
     assert sha256((json.dumps(baseline, indent=1) + '\n').encode()).hexdigest() == (
         'b83ae01c45b67e4cd1994e67cf86f6db2e1637680eafe6336ab657c813e749b8')
     exports = symbols(HOST, '-gUj')
+    symbols_added = {'_' + e['name'] + suffix for e in events for suffix in ('$base', '$slot')}
+    symbols_added.update('_' + e['name'] for e in events if names[e['name']] in EVENT_GLOBALS)
+    assert symbols_added <= exports, symbols_added - exports
+    assert {'_' + e['name'] for e in events} <= exports
+    exports -= symbols_added
+    assert digest(exports) == '2ffd199a7a635b598a0703736b5c66534f86e5f54f18d18067d5e2edb11c8092'
     new = {'_' + n + suffix for n in EXTENSIONS for suffix in ('$base', '$slot')}
     new.update('_' + n for n in NEW_GLOBALS)
     assert new <= exports, new - exports
@@ -106,14 +151,15 @@ def check():
     chains = {n for n in aoc if n.endswith('$next')}
     assert len(chains) == 410
     assert digest(chains) == '19a0495a9982f9fd6c1bece8d71a3bc3ff636b520ef5cfc15813bdb92b70fba0'
-    assert not aoc & (new | added | pane | {survivor})
+    assert not aoc & (symbols_added | new | added | pane | {survivor})
     imports = symbols(AOC, '-uj')
     assert imports & added == {'_' + CREDIT, '_' + TAGS}, imports & added
 
     table = (GAME / 'EEModOverridables.c').read_text()
-    for name, (kind, signature, source) in (ADDED | EXTENSIONS).items():
-        unit = 'Empire Earth/' + source
-        mark = dict(name=name, kind=kind, signature=signature, unit=unit)
+    expected_entries = [dict(name=name, kind=kind, signature=signature, unit='Empire Earth/' + source)
+                        for name, (kind, signature, source) in (ADDED | EXTENSIONS).items()]
+    for mark in expected_entries + events:
+        name, kind, unit = mark['name'], mark['kind'], mark['unit']
         assert marks.count(mark) == 1, name
         slot = marks.index(mark)
         code = {'simulation': 0, 'ai': 1, 'presentation': 2}[kind]
@@ -133,7 +179,7 @@ def check():
         ir = (AOC.parent / 'texts/Empire Earth' / (source + '.ll')).read_text()
         count = len(re.findall(r'\b(?:call|invoke) .*?@' + name + r'\(', ir))
         assert count == (2 if name == TAGS else 1), (source, count)
-    print('PASS 17 arm64 entries and caller checks, original host interface and 410 AoC chains')
+    print('PASS 51 arm64 entries and caller checks, original host interface and 410 AoC chains')
 
 
 if __name__ == '__main__':
