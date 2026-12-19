@@ -50,6 +50,7 @@
 #include "lle/NEMessage.h"
 #include "lle/NESynchronousCommunications.h"
 
+#include "ee/EEModOverride.h"
 #include "ee/EmpireEarth.h"
 #include "ee/RTSWorld.h"
 #include "ee/EECameraControl.h"
@@ -235,6 +236,8 @@ void EEScrollGrabGround()
 // stays under the pointer, which is left free (ScrollGrabGround). Without it, the default, the scroll is the
 // original's: the pointer stands still and the camera goes the mouse's way, by the mouse's motion times the zoom and
 // the "Grab Scroll Speed" setting
+// DEVIATION (native mods): preserve both the form and the triggering entity.
+EE_OVERRIDABLE(presentation)
 long EEUIEGrabScroll::ProcessEvent(UIForm* inForm, UIEntity* inEntity)
 {
     ISEntity* theX;
@@ -311,6 +314,8 @@ void EEHoldScrollDirection(unsigned long inDirection)
 // FUNCTION: EXE 0x5d9b6f
 // Scrolls the camera one step up, down, left or right, scaled by zoom and the grab scroll speed setting
 // DEVIATION: marks the direction as held instead: the renderer scrolls it at each frame (EEScrollHeldKeys)
+// DEVIATION (native mods): preserve both the form and the triggering entity.
+EE_OVERRIDABLE(presentation)
 long EEUIEKeyboardScroll::ProcessEvent(UIForm* inForm, UIEntity* inEntity)
 {
     unsigned long theDirection = this->mDirection & 3;
@@ -366,6 +371,8 @@ void EEScrollHeldKeys(float inSeconds)
 // FUNCTION: EXE 0x5d9c3b
 // Zooms the camera one step in or out (step grows with zoom), clamped to 0..1; in camera mode 3 (outside a
 // cinematic) returns to mode 0 at the default zoom instead; nothing when zooming is disabled
+// DEVIATION (native mods): preserve both the form and the triggering entity.
+EE_OVERRIDABLE(presentation)
 long EEUIEHotKeyZoom::ProcessEvent(UIForm* inForm, UIEntity* inEntity)
 {
     float theZoom = gWorld.mCameraControl.GetZoom();

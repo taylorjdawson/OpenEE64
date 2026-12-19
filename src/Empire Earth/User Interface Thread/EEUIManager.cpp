@@ -1280,12 +1280,20 @@ UIEvent* EECreatePostGameSummaryEvent(UIForm* inForm, unsigned long inID)
 // SYNTHETIC: EXE 0x673e52
 // (EEUIEPGSENextGraph's scalar deleting destructor, after its first user)
 
+// DEVIATION (native mods): the manager still owns the single editor form.
+// Let a mod register hotkeys on that form after the game's constructor finishes.
+EE_OVERRIDABLE(presentation)
+EEUIFScenarioEditor* EECreateEditorForm(UIManager* inManager)
+{
+    return new EEUIFScenarioEditor(inManager);
+}
+
 // FUNCTION: EXE 0x673e7d
 // Creates the scenario editor form on first use
 void EEUIManager::CreateScenarioEditor()
 {
     if (this->mScenarioEditorForm == NULL)
-        this->mScenarioEditorForm = new EEUIFScenarioEditor(this);
+        this->mScenarioEditorForm = EECreateEditorForm(this);
 }
 
 // FUNCTION: EXE 0x673eac

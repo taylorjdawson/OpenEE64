@@ -20,6 +20,13 @@
 
 #include <string>
 
+// Live camera values before Max Zoom and aspect correction. Eye is a negative offset,
+// rear and terrain reach are positive distances in tiles, field of view is in radians.
+enum EECameraRangeKind {
+    kCameraRangeEye, kCameraRangeRear, kCameraRangeLift, kCameraRangeFov
+};
+float EEGetCameraRange(long inKind);
+
 // A camera's shape, each field 0 where it is the game's
 struct EEModCameraShape {
     float mFieldOfView;                     // degrees, above 0 and below 180

@@ -71,6 +71,7 @@
 #include "ee/EEMiniMap.h"
 #include "ee/EEUnit.h"
 #include "ee/EEAreaUtilities.h"
+#include "ee/EEModOverride.h"
 #include "ee/EEModCamera.h"   // DEVIATION: a mod's camera shape
 #include "ee/EEModEvents.h"   // DEVIATION (mods): the mods' events
 
@@ -126,6 +127,28 @@ static float EEHorPlusAngle(const GEViewport& inViewport, float inFieldOfView)
     if (inViewport.GetHalfWidth() <= 0.0f || inViewport.GetHalfHeight() <= 0.0f)
         return inFieldOfView;
     return 2.0f * atanf(tanf(inFieldOfView * 0.5f) * (inViewport.GetHalfWidth() / inViewport.GetHalfHeight() / kDesignAspect));
+}
+
+// DEVIATION (native mods): allow a live normal-view distance and terrain lift.
+// The scroll sight test keeps its own short reach to avoid jumping over distant hills.
+EE_OVERRIDABLE(presentation)
+float EEGetCameraRange(long inKind)
+{
+    switch (inKind) {
+    case kCameraRangeEye:
+        return kCameraZoomDistance;
+    case kCameraRangeRear: {
+        float theDistance = EEModGetCameraShape().mViewDistance;
+        return theDistance == 0.0f ? kCameraRearNormal : theDistance;
+    }
+    case kCameraRangeLift:
+        return kCameraNearDistance;
+    case kCameraRangeFov: {
+        float theAngle = kCameraDegreesToRadians * EEModGetCameraShape().mFieldOfView;
+        return theAngle == 0.0f ? sCameraFieldOfView : theAngle;
+    }
+    }
+    return 0.0f;
 }
 
 // DEVIATION (Max Zoom): the settings' Max Zoom lets the playing camera zoom out farther than the original's farthest.
@@ -298,11 +321,8 @@ void EECameraControl::SetClippingDistances()
             theFront = kCameraFrontMinimum;
         gViewport.SetFrontClippingDistance(theFront);
         // DEVIATION: Max Zoom, and a mod's view distance (ee/EEModCamera.h) (was kCameraRearNormal)
-        float theViewDistance = EEModGetCameraShape().mViewDistance;
-        if (theViewDistance == 0.0f)
-            theViewDistance = kCameraRearNormal;
         if (this->mMode != 3 && !gFreeCamera && !gFarRearClipping)
-            theRear = theViewDistance * EECameraZoomOutScale(this->mMode);
+            theRear = EEGetCameraRange(kCameraRangeRear) * EECameraZoomOutScale(this->mMode);
         else
             theRear = kCameraRearFree;
     } else {
@@ -467,8 +487,9 @@ void EECameraControl::GetGroundPoint(const GE3DLine& inLine, GE3DPoint& outPoint
     long theX = UMFloor(outPoint.GetX());
     long theY = UMFloor(outPoint.GetY());
     this->GetOffset(this->mFraction, theStart);
+    float theLift = EEGetCameraRange(kCameraRangeLift);
     if (theStart.GetX() * theStart.GetX() + theStart.GetY() * theStart.GetY() + theStart.GetZ() * theStart.GetZ() <=
-            kCameraNearDistance * kCameraNearDistance || outPoint.GetZ() < 0.0f) {
+            theLift * theLift || outPoint.GetZ() < 0.0f) {
         if (theMesh.GetIsValidPoint(UMFloorUnsigned(outPoint.GetX()), UMFloorUnsigned(outPoint.GetY()))) {
             outPoint.SetZ(theMesh.GetMeshZ(outPoint.GetX(), outPoint.GetY()) + theMinimum);
             return;
@@ -694,7 +715,7 @@ void EECameraControl::MoveTo(EEUnit* inUnitA, GE3DPoint inLocationA, bool inFlag
         float theFar;
         // DEVIATION: Max Zoom (was kCameraZoomDistance)
         if (this->mMode != 3 && !gFreeCamera && !gFarRearClipping)
-            theFar = kCameraZoomDistance * EECameraZoomOutScale(this->mMode);
+            theFar = EEGetCameraRange(kCameraRangeEye) * EECameraZoomOutScale(this->mMode);
         else
             theFar = kCameraZoomDistanceFree;
         if (this->mMode != 3 && !gFreeCamera)
@@ -817,9 +838,10 @@ void EECameraControl::Scroll(float inDX, float inDY)
     {
         // DEVIATION: Max Zoom: the step grows as the camera's distance does, so a scroll moves the view as far on the
         // screen as it does at the original's distance
-        double theOriginal = (kCameraZoomDistance - kCameraZoomHeight) * this->mZoom + kCameraZoomHeight;
+        float theEye = EEGetCameraRange(kCameraRangeEye);
+        double theOriginal = (theEye - kCameraZoomHeight) * this->mZoom + kCameraZoomHeight;
         double theDistance =
-            (kCameraZoomDistance * EECameraZoomOutScale(this->mMode) - kCameraZoomHeight) * this->mZoom + kCameraZoomHeight;
+            (theEye * EECameraZoomOutScale(this->mMode) - kCameraZoomHeight) * this->mZoom + kCameraZoomHeight;
         if (theOriginal != 0.0)
             theScale = theScale * (theDistance / theOriginal);
     }
@@ -1212,9 +1234,7 @@ theUpdate:
     }
     gWorld.SetCameraTransformation(this->mView);
     // DEVIATION: Hor+, and a mod's field of view (ee/EEModCamera.h) (was sCameraFieldOfView)
-    float theFieldOfView = kCameraDegreesToRadians * EEModGetCameraShape().mFieldOfView;
-    if (theFieldOfView == 0.0f)
-        theFieldOfView = sCameraFieldOfView;
+    float theFieldOfView = EEGetCameraRange(kCameraRangeFov);
     gViewport.SetFieldOfView(EEHorPlusAngle(gViewport, theFieldOfView));
     this->SetClippingDistances();
     if (gMiniMap != NULL)

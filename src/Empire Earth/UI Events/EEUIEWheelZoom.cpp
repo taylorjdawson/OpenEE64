@@ -43,6 +43,7 @@
 #include "lle/NEMessage.h"
 #include "lle/NESynchronousCommunications.h"
 
+#include "ee/EEModOverride.h"
 #include "ee/EmpireEarth.h"
 #include "ee/RTSWorld.h"
 #include "ee/EECameraControl.h"
@@ -51,6 +52,8 @@
 
 // FUNCTION: EXE 0x5e9f40
 // Zooms the camera by the mouse wheel (clamped to 0..1); in camera mode 3 outside a cinematic, resets the camera
+// DEVIATION (native mods): preserve both the form and the triggering entity.
+EE_OVERRIDABLE(presentation)
 long EEUIEWheelZoom::ProcessEvent(UIForm* inForm, UIEntity* inEntity)
 {
     float theZoom = gWorld.mCameraControl.mZoom;
