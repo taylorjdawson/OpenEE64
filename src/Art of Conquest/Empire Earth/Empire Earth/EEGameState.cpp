@@ -269,7 +269,13 @@ bool EEGameState::Create(EEGameOptions& inOptions, UWideString& outErrorMessage)
                     theSlot.mTeam = 0;
                 }
             }
-            thePlayer->SetColor(EEGetPlayerColor(theSlot.mColor));
+            if (theSlot.mType == 0) {
+                GEColor theComputerColor;
+                EEComputerSlotColor(theSlot.mColor, theComputerColor);
+                thePlayer->SetColor(theComputerColor);
+            } else {
+                thePlayer->SetColor(EEGetPlayerColor(theSlot.mColor));
+            }
             if (inOptions.mLoadType == 0 && !thePlayer->mObserverMode)
                 thePlayer->SetCivilizationPoints(gWorldTable.GetLongValue(0x4c));
             thePlayer->mMaxStartingCitizens = theSlot.mStartingCitizens;
