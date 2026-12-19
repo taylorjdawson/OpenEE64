@@ -7853,6 +7853,7 @@ void EETestFixtureSeed(int32_t& ioSeed);   // EETestFixture.cpp (TEST ONLY)
 
 // FUNCTION: EXE 0x4c7cdc
 // Starts loading the game: seeds the random generator, sets the human player count and multiplayer flag
+EE_OVERRIDABLE(simulation)
 void EEMStartLoading::Execute()
 {
     FSFileSpec theFile;

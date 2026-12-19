@@ -1006,7 +1006,7 @@ static void OpenSettingsForm(UIForm* inForm)
     OpenScaleTest(inForm);   // TEMPORARY: the UI scale's test sliders
     EEModSettingsOpen(inForm);   // DEVIATION: the Mods page, when the Mods folder holds a mod
     UIEvent* theVideoTab = new EEUIEGSEVideoTab;
-    srand(TMGetTime());
+    EESeedGameRandom(TMGetTime());
     theVideoTab->ProcessEvent(inForm, NULL);
     theVideoTab->Dereference();
 }

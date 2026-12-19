@@ -12,6 +12,10 @@ class GE2DPoint;
 class UResourceFile;
 class EEUserInterface;
 
+// DEVIATION: one overridable seed point for game code. The platform and network libraries
+// continue using their own runtime functions.
+void EESeedGameRandom(unsigned int inSeed);
+
 extern EE_DATA UResourceFile* gResource;    // 0x5318ec ("::gResource->GetString(...)" asserts; new'd at 0x140ed6)
 extern EE_DATA EEUserInterface* gUserInterface;     // 0x5318f8 (new EEUserInterface, 0x60 bytes, at 0x141448)
 // 0x5308cd: set by the game-settings form (0x1d812e); the hot-key zoom (0x1d9cc8) and the wheel zoom (0x1e9f46) do

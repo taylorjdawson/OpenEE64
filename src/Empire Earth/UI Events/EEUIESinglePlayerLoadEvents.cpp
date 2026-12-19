@@ -263,7 +263,7 @@ long EEUIEMSEStartRandomMap::ProcessEvent(UIForm* inForm, UIEntity* inEntity)
     gWorld.GetLobbyOptions().mPlayers[1] = theComputer;
     static_cast<EEServer*>(gCommunications)->StopPing();
     static_cast<EEServer*>(gCommunications)->SetLoadState(1);
-    srand(TMGetTime());
+    EESeedGameRandom(TMGetTime());
     long theSeed = gCommandLineRandomSeed >= 0 ? gCommandLineRandomSeed : rand();
     gCommandLineRevealMap = true;
     gCommunications->ProcessLocalUserInput(new EEMStartLoading(1, theSeed), kSlotNone);
