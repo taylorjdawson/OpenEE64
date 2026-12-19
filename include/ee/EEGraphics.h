@@ -61,6 +61,7 @@ extern EE_DATA EEGraphics* gGraphics;               // 0x5318f4
 // the graphics thread's settings the messages change (EERenderObject.cpp's range, 0x10ac30..; cdecl free functions
 // or statics: provisional names)
 void EEInitialiseScene();                   // 0x10ae74 (message 0x503: resets ~40 render globals)
+void EEReleaseSceneEffects();             // under the world read lock, only from EEReleaseScene
 void EEReleaseScene();                      // 0x10f239 (message 0x504 and ~EEGraphics)
 void EEStartLightFadeIn(unsigned long inValue);  // 0x10f37d (message 0x506: 1/inValue, or FLT_MAX for 0)
 void EEStartLightFadeOut(unsigned long inValue);  // 0x10f3c6 (message 0x507)
