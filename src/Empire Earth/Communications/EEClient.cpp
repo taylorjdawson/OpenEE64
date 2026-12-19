@@ -731,7 +731,7 @@ void EEClient::HandleConnectionTimeoutWarning(unsigned long inRemaining)
 // (EESMMediaStrings' implicit dtor)
 
 // The per-unit command_marker event handles the formation filter. This cap is separate.
-EE_OVERRIDABLE(presentation)
+EE_OVERRIDABLE(simulation)
 bool EEGroupMarkerLimitReached(long inCount)
 {
     return inCount == 10;

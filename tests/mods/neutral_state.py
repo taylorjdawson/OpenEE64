@@ -55,5 +55,6 @@ missile = check(EE + 'Physics Thread/EEPMMissile.cpp', 'void EEPMMissile::Home',
 assert body(missile, 'void EEFindMissileLocation') == forward
 markers = check(EE + 'Communications/EEClient.cpp', 'void EESendGroupCommand',
                 ('theMarkers == 10', 'EEGroupMarkerLimitReached(theMarkers)'))
+assert 'EE_OVERRIDABLE(simulation)\nbool EEGroupMarkerLimitReached(' in markers
 assert body(markers, 'bool EEGroupMarkerLimitReached') == 'return inCount == 10;'
 print('PASS stock diplomacy, healing, gates, text, command markers, missile and both editions of fire and reload')
