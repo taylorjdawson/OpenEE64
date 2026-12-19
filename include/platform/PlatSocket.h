@@ -111,6 +111,7 @@ static inline uint32_t PlatHostToNet32(uint32_t inValue)
 
 #ifdef __APPLE__
 // True only with a valid EE_TEST_UI directory, EE_TEST_MP_ROLE and EE_TEST_MP_PORT.
+__attribute__((visibility("hidden")))
 int PlatSocketTestLoopback(void);
 #endif
 // Starts / ends the socket system (Win32: WSAStartup 2.0 / WSACleanup; a no-op elsewhere) -> nonzero on success

@@ -14,6 +14,8 @@ before opening an upstream PR.
    A local edit alone cannot reserve work across clones. Split overlapping
    work first. Keep unrelated experiments out of the change.
 3. Use isolated writable profiles, copied saves and one game process per Mac.
+   The sole exception is one reserved [local multiplayer run](docs/LOCAL_MP.md)
+   on an idle Mac. Only its coordinator may start the two loopback peers.
    Preserve the playable install. Keep game files, binaries, raw traces,
    private machine and player details, credentials and saves out of Git.
 4. When results, scope or blockers change, update **your row and evidence**

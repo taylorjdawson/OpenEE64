@@ -471,12 +471,18 @@ void Poll(const std::string& inDirectory)
 
 }   // namespace
 
+#ifdef __APPLE__
+__attribute__((visibility("hidden")))
+#endif
 bool EETestFixtureDirectLobby()
 {
     return sDirectLobby;
 }
 
 // RunPass, after the UI has consumed its events and actions. No detached worker touches multiplayer controls.
+#ifdef __APPLE__
+__attribute__((visibility("hidden")))
+#endif
 void EETestFixtureMultiplayerPass()
 {
     if (sMP.directory.empty())

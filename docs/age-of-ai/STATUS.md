@@ -1,5 +1,10 @@
 # Age of AI handoff
 
+**Local multiplayer · [#8](https://github.com/taylorjdawson/OpenEE64/issues/8).**
+Use the [two-peer test guide](../LOCAL_MP.md) for this branch. Reserve one
+idle Mac for the entire pair. Record results and blockers on the issue
+and in the current develop handoff. The single-player source pins stay separate.
+
 **A2 branch checkpoint Â· 2026-12-19.** See the [fork handoff](https://github.com/taylorjdawson/OpenEE64/blob/develop/docs/age-of-ai/STATUS.md)
 for current project priorities and the exact paired AI revision. Other rows
 below describe the historical baseline.
