@@ -1072,6 +1072,8 @@ public:
     bool IsAlliedWith(EEPlayer* inPlayer);
     // EEPPlayerEvent's (de)activation at a tile (provisional names)
     void RemoveSharedSightAt(const EETileLocation& inLocation);  // 0x164309
+    // DEVIATION: local execution with its selection sound enabled or suppressed
+    void ExecuteLocalSelection(NEMessage* inMessage, bool inAudible);
     void ExecuteSelectionMessage(NEMessage* inMessage);  // 0x1646fc (EEServer::PrepareLocalInput: a fast-selection message; provisional name)
     void AddSharedSightAt(const EETileLocation& inLocation);  // 0x1681e8
     // a tile's player references (the doppelganger manager follows them; provisional names)

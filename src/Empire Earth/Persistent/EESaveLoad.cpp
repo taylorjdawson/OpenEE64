@@ -34,6 +34,7 @@ UWideString gLoadSaveErrorMessage;
 #include "ee/EEModSaveBlock.h"   // DEVIATION: the mods of a saved game
 #include "ee/EEModProperties.h"   // DEVIATION (AoC as a mod): the saved property store
 #include "ee/EEModSaveLayout.h"   // DEVIATION (AoC as a mod): the save layout of a running mod
+#include "ee/EEModOverride.h"   // DEVIATION (Age of AI, 2026-12-05): the mark EE_OVERRIDABLE
 #include "ee/EEModEvents.h"   // DEVIATION (Age of AI, 2026-12-05): the mods' events
 #include "ee/EESaveGameFiles.h"
 
@@ -268,6 +269,7 @@ long WriteSaveGameChunks(std::vector<FSPersistent*>& inList, FSFile& inFile)
 
 // FUNCTION: EXE 0x54ce06
 // Writes a whole saved game (header, then every chunk) to a file; returns the first error
+EE_OVERRIDABLE(simulation)
 long WriteSaveGame(const UString& inName, unsigned long inTime, FSFile& inFile, FSFile& inOther)
 {
     EEPSaveGameHeader theHeader;
@@ -308,7 +310,6 @@ UString GetDateText()
 #include "ee/EEStringIDs.h"
 #include "ee/RTSGraphics.h"
 #include "ee/EEGraphics.h"
-#include "ee/EEModOverride.h"   // DEVIATION (Age of AI, 2026-12-05): the mark EE_OVERRIDABLE
 class EEGameState;
 extern EEGameState gGameState;
 long MuteForSaveLoad(bool inLoading, bool inQuiet);                  // 0x14d195 (mutes the sound before a save/load)

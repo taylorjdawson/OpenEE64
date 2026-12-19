@@ -93,6 +93,7 @@
 #include "ee/EESaveLoad.h"
 #include "ee/EEGameStateLoader.h"
 #include "ee/EEPersistentTag.h"
+#include "ee/EEModOverride.h"
 #include "ee/EEModSaveBlock.h"
 
 void EEReportLoadFailure(const UString& inMessage, bool inArg, ESChecksum* inChecksum);  // 0x148362 (EEWorld.cpp's prototype)
@@ -263,8 +264,17 @@ long EEGameStateLoader::RestorePersistents(std::vector<long>& inTags, FSFile& in
     return theResult;
 }
 
+// DEVIATION: let a mod read its own records inside the game data, before the outer mods block.
+// Only the whole game's load passes here, never a chunk, a preview or a save compatibility check.
+EE_OVERRIDABLE(simulation)
+long EELoadGameStateMemory(FSMemoryFile& ioMemory, FSFile& inFile)
+{
+    return ioMemory.Load(inFile);
+}
+
 // FUNCTION: EXE 0x54a3eb
 // Loads a saved game or scenario file into memory and restores the game state from it; returns whether it worked
+EE_OVERRIDABLE(simulation)
 bool EEGameStateLoader::Load(FSFile& inFile)
 {
     FSMemoryFile theMemory(1000, true, 1);
@@ -273,7 +283,7 @@ bool EEGameStateLoader::Load(FSFile& inFile)
     bool theResult = false;
     theName = GetSaveTextName(inFile.GetFile(), false);
     sLoadingScenario = EEIsScenarioFile(inFile.GetFile());
-    if ((inFile.GetIsOpen() || inFile.Open(kFileAccessRead) == kErrorOK) && theMemory.Load(inFile) == kErrorOK) {
+    if ((inFile.GetIsOpen() || inFile.Open(kFileAccessRead) == kErrorOK) && EELoadGameStateMemory(theMemory, inFile) == kErrorOK) {
         // DEVIATION (AoC as a mod): the running mods' state (the saved property store's values, the players'
         // civilizations), from the mods block that follows the save's own bytes, where the file now stands
         // (ee/EEModSaveBlock.h); nothing when no running mod keeps any

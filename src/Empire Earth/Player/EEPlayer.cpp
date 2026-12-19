@@ -1210,6 +1210,16 @@ void EEPlayer::AssignTowns()
     }
 }
 
+// DEVIATION: the local feedback scope shared with EEMessage::ExecuteSelectionMessage. The caller still
+// owns the fast selection state. Only the sounds of a box selection depend on this flag in the box handlers.
+EE_OVERRIDABLE(simulation)
+void EEPlayer::ExecuteLocalSelection(NEMessage* inMessage, bool inAudible)
+{
+    gWorld.mExecutingLocalSelection = inAudible;
+    inMessage->Execute();
+    gWorld.mExecutingLocalSelection = false;
+}
+
 // FUNCTION: EXE 0x5646fc
 // Executes a selection message against the player's network selection, keeping its local
 // active selection and viewed unit
@@ -1222,9 +1232,7 @@ void EEPlayer::ExecuteSelectionMessage(NEMessage* inMessage)
     else
         theUnit = NULL;
     this->mActiveGroup = this->mSelectedGroup;
-    gWorld.mExecutingLocalSelection = true;
-    inMessage->Execute();
-    gWorld.mExecutingLocalSelection = false;
+    this->ExecuteLocalSelection(inMessage, true);
     this->mSelectedGroup = this->mActiveGroup;
     this->mActiveGroup = theGroup;
     this->SetSelectedViewedUnit(this->mViewedUnit);
