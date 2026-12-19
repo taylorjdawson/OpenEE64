@@ -6,6 +6,7 @@
 #include <deque>
 
 #include "lle/LowLevelEngine.h"
+#include "ee/EEModOverride.h"
 #include "lle/TSEvent.h"
 #include "lle/TSThread.h"
 #include "lle/TSCriticalSection.h"
@@ -156,6 +157,13 @@ long RTSPhysics::Load(unsigned long inMajorVersion, unsigned long inMinorVersion
     return theResult;
 }
 
+// DEVIATION: Keep the timer reset and tick accounting in the simulation loop.
+EE_OVERRIDABLE(simulation)
+long RTSWaitForTimerTick(TSEvent* inEvent, unsigned long inTimeout)
+{
+    return inEvent->Wait(inTimeout);
+}
+
 // FUNCTION: EXE 0x56140c
 // Runs the simulation thread: handles its messages and, while the timer runs, ticks the game (at most twice
 // per timer tick, limited by the communication ticks) and wakes the renderer; idles otherwise
@@ -183,7 +191,7 @@ unsigned long RTSPhysics::Main(void* inPointer)
             if (theTicks > 1)
                 thePhysics->mTicksOwed += theTicks - 1;
             do {
-                theResult = thePhysics->mTimerTick->Wait(3000);
+                theResult = RTSWaitForTimerTick(thePhysics->mTimerTick, 3000);
                 theLastTime = TMGetTime();
                 if (theResult == 0x11) {
                     thePhysics->mTimer->Stop();

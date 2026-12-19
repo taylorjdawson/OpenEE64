@@ -5,6 +5,7 @@
 #include <mbstring.h>
 #include <algorithm>
 #include "lle/LowLevelEngine.h"
+#include "ee/EEModOverride.h"
 #include "lle/GEColor.h"
 #include "lle/GESurface.h"
 #include "lle/GETextureCoordinate.h"
@@ -217,13 +218,20 @@ long EEUICChatLine::DrawPolygons()
     return theResult;
 }
 
+// DEVIATION: Draw only the visible line's name. The control owns both copied texts.
+EE_OVERRIDABLE(presentation)
+void EEDrawChatName(UIForm* inForm, const GERectangle& inClip, GEText* inName, UIControl* inControl)
+{
+    inForm->DrawClippedText(inClip, inName, inControl);
+}
+
 // FUNCTION: EXE 0x65782c
 // Draws the name and message while the line is showing
 long EEUICChatLine::DrawTextA()
 {
     long theResult = UIControl::DrawTextA();
     if (this->mShowing == true && this->mTimer->GetTimeLeft() > 1) {
-        this->GetForm()->DrawClippedText(this->mTextRectangle, this->mDrawnName, this);
+        EEDrawChatName(this->GetForm(), this->mTextRectangle, this->mDrawnName, this);
         theResult = this->GetForm()->DrawClippedText(this->mTextRectangle, this->mDrawnMessage, this);
     }
     return theResult;
