@@ -405,7 +405,9 @@ long EEUIELEStart::ProcessEvent(UIForm* inForm, UIEntity* inEntity)
         EESeedGameRandom(TMGetTime());
         gCommunications->ProcessGuaranteedLocalUserInput(new EEMStartLoading(theHumans, rand()), kSlotNone);
         gGamePreferences.SetLastGameOptions(gGameOptions);
-        inForm->GetControl(kLobbyStartGameButton)->SetDisplayMode(kDisplayModeHidden);
+        // The native random-map test invokes Start without a visible form.
+        if (inForm != NULL)
+            inForm->GetControl(kLobbyStartGameButton)->SetDisplayMode(kDisplayModeHidden);
     }
     gGameOptions.mLock->ReadUnlock();
     return kErrorOK;
