@@ -16,6 +16,7 @@ class GETransformation;
 class EEUnit;
 class EETile;
 class EEDoppelganger;
+class EEGhostUnit;
 class EEMap;
 class EEPlayer;
 
@@ -79,6 +80,9 @@ public:
     bool IsUnitDrawn(EEUnit* inUnit, EETile* inTile, std::set<EEUnit*>& ioDrawn, bool inViewTest = true);
     void DrawGroundCircle(const GETransformation& inLocation, float inRadius, long inMode);  // 0x10bba4: a ground circle (Art of Conquest's; in both games for the role shows_range_circle)
 #ifdef EE_EERENDERLISTS_H
+    // Presentation only. The host owns pool lifetime and the ghost's media reference.
+    void PrepareRecordPools(bool inUnitsFull, bool inShadowsFull);
+    void FillGhostRecord(EEGhostUnit* inGhost, EERenderUnitRecord& outRecord);
     void WalkVisibleTiles(EEVisibleWalk& ioWalk);
     void FillObject(EEUnit* inUnit, EERenderShadow* outObject, EERenderShadowMap& ioMap, EERenderFrameInfo& ioInfo);
     void FillDoppelgangerObject(EEDoppelganger* inDoppelganger, EERenderShadow* outObject, unsigned long& ioCount,

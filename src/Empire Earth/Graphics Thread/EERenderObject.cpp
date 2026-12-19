@@ -957,35 +957,43 @@ void EERenderObject::FillGhostRecords()
             EEGhostUnit* theGhost = gWorld.mGhostUnits[i];
             theRecord.mUnit.mSource = theGhost->GetModel();
             theRecord.mUnit.mSource->LoadMedia();
-            theRecord.mUnit.mFraction = 0.0f;
-            theRecord.mUnit.mCurrentFrame = theGhost->mFrame;
-            theRecord.mUnit.mNextFrame = theGhost->mFrame;
-            theRecord.mUnit.mAnimation = theGhost->mAnimation;
-            theRecord.mUnit.mSource2 = NULL;
-            theRecord.mUnit.mIsFogged = false;
-            theRecord.mUnit.mScale = theGhost->GetScale();
-            theRecord.mUnit.mCanPlace = theGhost->mCanPlace;
-            theRecord.mUnit.mCategory = theGhost->mUnitClass->mCategory;
-            theRecord.mUnit.mGridSize = theGhost->mUnitClass->mTileSize;
-            theRecord.mUnit.mPlayerColor = theGhost->mPlayer->mColor;
-            theRecord.mUnit.mInfo = theGhost->mUnitClass;
-            theRecord.mUnit.mCategory = theGhost->mUnitClass->mCategory;
-            theRecord.mUnit.mIsTinted = false;
-            theRecord.mUnit.mHasSubModelOffset = false;
-            theRecord.mTileX = theGhost->mTileX;
-            theRecord.mTileY = theGhost->mTileY;
-            memcpy(theRecord.mCells, theGhost->mFootprint, sizeof(theRecord.mCells));
-            memcpy(theRecord.mHeights, theGhost->mHeights, sizeof(theRecord.mHeights));
-            theRecord.mUnit.mTransformation = theGhost->mTransformation;
-            theRecord.mUnit.mTransformation.SetZ(theRecord.mUnit.mTransformation.GetZ() + 0.001f);
-            if (theGhost->mUnitClass->GetUnitType() == kUnitTypeSpaceTurret)
-                theRecord.mUnit.mTransformation.SetZ(theRecord.mUnit.mTransformation.GetZ() + gSpaceTurretHeight);
-            else if (theGhost->mUnitClass->GetUnitType() == kUnitTypeOrbitalSpaceStation)
-                theRecord.mUnit.mTransformation.SetZ(theRecord.mUnit.mTransformation.GetZ() + gSpaceStationHeight);
+            this->FillGhostRecord(theGhost, theRecord);
             EERenderLists::sInstance.mGhostRecords.push_back(theRecord);
         }
     }
     gWorld.mGhostUnitsLock->Leave();
+}
+
+// The caller holds the ghost lock, loads the source and queues the result.
+// Neither argument nor the media reference is transferred to the override.
+EE_OVERRIDABLE(presentation)
+void EERenderObject::FillGhostRecord(EEGhostUnit* inGhost, EERenderUnitRecord& outRecord)
+{
+    outRecord.mUnit.mFraction = 0.0f;
+    outRecord.mUnit.mCurrentFrame = inGhost->mFrame;
+    outRecord.mUnit.mNextFrame = inGhost->mFrame;
+    outRecord.mUnit.mAnimation = inGhost->mAnimation;
+    outRecord.mUnit.mSource2 = NULL;
+    outRecord.mUnit.mIsFogged = false;
+    outRecord.mUnit.mScale = inGhost->GetScale();
+    outRecord.mUnit.mCanPlace = inGhost->mCanPlace;
+    outRecord.mUnit.mCategory = inGhost->mUnitClass->mCategory;
+    outRecord.mUnit.mGridSize = inGhost->mUnitClass->mTileSize;
+    outRecord.mUnit.mPlayerColor = inGhost->mPlayer->mColor;
+    outRecord.mUnit.mInfo = inGhost->mUnitClass;
+    outRecord.mUnit.mCategory = inGhost->mUnitClass->mCategory;
+    outRecord.mUnit.mIsTinted = false;
+    outRecord.mUnit.mHasSubModelOffset = false;
+    outRecord.mTileX = inGhost->mTileX;
+    outRecord.mTileY = inGhost->mTileY;
+    memcpy(outRecord.mCells, inGhost->mFootprint, sizeof(outRecord.mCells));
+    memcpy(outRecord.mHeights, inGhost->mHeights, sizeof(outRecord.mHeights));
+    outRecord.mUnit.mTransformation = inGhost->mTransformation;
+    outRecord.mUnit.mTransformation.SetZ(outRecord.mUnit.mTransformation.GetZ() + 0.001f);
+    if (inGhost->mUnitClass->GetUnitType() == kUnitTypeSpaceTurret)
+        outRecord.mUnit.mTransformation.SetZ(outRecord.mUnit.mTransformation.GetZ() + gSpaceTurretHeight);
+    else if (inGhost->mUnitClass->GetUnitType() == kUnitTypeOrbitalSpaceStation)
+        outRecord.mUnit.mTransformation.SetZ(outRecord.mUnit.mTransformation.GetZ() + gSpaceStationHeight);
 }
 
 // FUNCTION: EXE 0x50cb62
@@ -1822,6 +1830,13 @@ void EERenderObject::WalkVisibleTiles(EEVisibleWalk& ioWalk)
     }
 }
 
+// Between frames, after the previous lists and their media have been released.
+EE_OVERRIDABLE(presentation)
+void EERenderObject::PrepareRecordPools(bool inUnitsFull, bool inShadowsFull)
+{
+    EERenderLists::sInstance.GrowFullPools(inUnitsFull, inShadowsFull);
+}
+
 // FUNCTION: EXE 0x50eabe
 // Builds the frame's render lists: resets the pools, picks units, walks the visible tiles (units, map
 // objects, remembered ones) and the ghost units, and updates the music intensity and ambient sounds
@@ -1866,7 +1881,7 @@ void EERenderObject::FillRenderLists()
         EERenderLists::sInstance.mCasterObjects.clear();
         EERenderLists::sInstance.mMirrorUnits.clear();
         EERenderLists::sInstance.mMirrorObjects.clear();
-        EERenderLists::sInstance.GrowFullPools(theUnitsFull, theShadowsFull);
+        this->PrepareRecordPools(theUnitsFull, theShadowsFull);
         UnloadGhostRecords();
         gU529044 = NULL;
         if (!gFreeCamera) {
