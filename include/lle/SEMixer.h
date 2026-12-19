@@ -73,14 +73,14 @@ private:
     long IsChannelBusyPlaying(unsigned long inChannel) { return (*this->mIsChannelBusyPlaying)(inChannel); }
     long LoadWaveData(FSFileSpec* inSpec, SESample* ioSample) { return (*this->mLoadWaveData)(inSpec, ioSample); }
     long MixAhead() { return (*this->mMixAhead)(); }
-    long PlayChannel(unsigned long inChannel) { return (*this->mPlayChannel)(inChannel); }
-    long SetChannelSample(unsigned long inChannel, SESample* inSample) { return (*this->mSetChannelSample)(inChannel, inSample); }
+    long PlayChannel(unsigned long inChannel);
+    long SetChannelSample(unsigned long inChannel, SESample* inSample);
     long SetLatency(unsigned long inMilliseconds) { return (*this->mSetLatency)(inMilliseconds); }
     void SetSampleLooping(SESample* inSample, bool inLooping) { (*this->mSetSampleLooping)(inSample, inLooping); }
     long SetSampleOffset(SESample* inSample, unsigned long inOffset) { return (*this->mSetSampleOffset)(inSample, inOffset); }
     long SetSamplePan(SESample* inSample, float inPan) { return (*this->mSetSamplePan)(inSample, inPan); }
     long SetSamplePitch(SESample* inSample, float inPitch) { return (*this->mSetSamplePitch)(inSample, inPitch); }
-    long SetSampleVolume(SESample* inSample, float inVolume) { return (*this->mSetSampleVolume)(inSample, inVolume); }
+    long SetSampleVolume(SESample* inSample, float inVolume);
     long SetVolume(float inVolume) { return (*this->mSetVolume)(inVolume); }
     long StopAllChannels() { return (*this->mStopAllChannels)(); }
     long StopChannel(unsigned long inChannel) { return (*this->mStopChannel)(inChannel); }

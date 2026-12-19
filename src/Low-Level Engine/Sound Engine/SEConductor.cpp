@@ -5,6 +5,7 @@
 // music folder (Resolve). The public behaviour follows the original's: scores are loaded by name and remembered while
 // the conductor is stopped, played, stopped and transitioned to; the intensity is the master groove level.
 #include <windows.h>
+#include "ee/EEModOverride.h"
 #include "platform/PlatFile.h"
 #include "platform/PlatString.h"
 #include <math.h>
@@ -292,6 +293,7 @@ long SEConductor::SetIntensity(unsigned long inIntensity, bool inImmediate)
 }
 
 // Sets the music folder, dropping the given name's last character (the trailing separator)
+EE_OVERRIDABLE(presentation)
 long SEConductor::SetMusicFolder(const UWideString& inFolder)
 {
     UWideString theFolder(0x104);
