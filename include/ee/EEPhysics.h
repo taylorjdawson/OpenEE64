@@ -122,6 +122,7 @@ public:
 
     void FlushWorld();                      // 0x151e9f (after EEMReplantFarms; provisional name)
     // (provisional names)
+    void RunSimulationTick();              // DEVIATION: mod dispatch around one virtual Tick
     void RunOwedTicks();                    // 0x151efe (runs Virtual20 while mUB8 is set; DrainInput first)
     // 0x15268d: inTime (0: mLD0) as whole minutes and the seconds left over
     void GetMinutesAndSeconds(unsigned long* outMinutes, unsigned long* outSeconds, unsigned long inTime);

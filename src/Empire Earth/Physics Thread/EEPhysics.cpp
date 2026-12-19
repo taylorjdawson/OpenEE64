@@ -202,6 +202,14 @@ void EEPhysics::FlushWorld()
     }
 }
 
+// DEVIATION: dispatch around the stock virtual tick. Marking Tick itself would select
+// the expansion's standalone body and lose the base game's player and tick-end events.
+EE_OVERRIDABLE(simulation)
+void EEPhysics::RunSimulationTick()
+{
+    this->Tick();
+}
+
 // FUNCTION: EXE 0x551efe
 // Runs every owed physics tick, draining the input queue for more whenever none are left
 void EEPhysics::RunOwedTicks()
@@ -209,7 +217,7 @@ void EEPhysics::RunOwedTicks()
     if (this->mTicksToProcess == 0)
         this->DrainInput();
     while (this->mTicksToProcess > 0) {
-        this->Tick();
+        this->RunSimulationTick();
         if (this->mTicksToProcess == 0)
             this->DrainInput();
     }
@@ -723,7 +731,6 @@ void EEPhysics::Idle()
 // Runs one physics tick: game clock, civ timer, weather, paths, area effects, units, effects, calamities, AI,
 // scenario and game over; then the timing averages and, on a server, the autosave clock
 // NEAR: TMGetTime hoisted into ebx
-EE_OVERRIDABLE(simulation)
 void EEPhysics::Tick()
 {
     this->ReportStatistics();
