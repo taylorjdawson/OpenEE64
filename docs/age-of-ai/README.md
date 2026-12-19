@@ -69,15 +69,15 @@ original slots if available. Record missing private inputs explicitly.
 
 ### A2 · Build the optional module (proposed 1.1.0 alpha)
 
-The [fork generator](https://github.com/taylorjdawson/Empire-Earth-Age-of-AI/blob/af162393eb36766e0ec2ae085030d4cb197f8a21/scripts/build/gen_openee64.py)
+The [fork generator](https://github.com/taylorjdawson/Empire-Earth-Age-of-AI/blob/fc6ca175f4ee8845afb3dc0efc2f57e74cca75b2/scripts/build/gen_openee64.py)
 now reads arm64 exports and marks from the selected engine. The matched
 pair passes strict validation and links. See [current evidence](PAIRING.md#results-and-next-work)
 and [#7](https://github.com/taylorjdawson/OpenEE64/issues/7). Regenerate from
 source and retest both checkouts when the interface changes.
 
-The local module package includes settings and personalities. Verify real
-activation, computer activity, clean shutdown and classic startup without the
-module. Keep optional chat models and concurrent rendering disabled. Give
+The local package includes settings and personalities. Two fresh
+single-player openings verified takeover and early economic activity.
+The classic control ran separately. Verify clean shutdown and longer play. Keep optional chat models and concurrent rendering disabled. Give
 experimental matches a distinct LAN identity before paired tests.
 
 ### A3 · Prove AoC behavior (proposed beta)

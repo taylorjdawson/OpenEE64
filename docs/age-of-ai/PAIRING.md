@@ -2,15 +2,15 @@
 
 [Status](STATUS.md) · [Source pins](pair.json) · [Port work in #7](https://github.com/taylorjdawson/OpenEE64/issues/7) · [AI contributor guide](https://github.com/taylorjdawson/Empire-Earth-Age-of-AI/blob/main/AGENTS.md)
 
-**Local build checkpoint, 2026-12-19.** The native Apple silicon module
-links and the private bundle passes signature and import checks. Live
-activation and multiplayer are unverified. [Classic 1.0.7](BUILD_107.md)
+**Local single-player checkpoint, 2026-12-19.** Two seeded openings
+verified that both computers ran Age of AI with Art of Conquest.
+Multiplayer remains unverified. [Classic 1.0.7](BUILD_107.md)
 remains separate with the original AI.
 
 | Repository | Responsibility | Starting point |
 |---|---|---|
 | [OpenEE64](https://github.com/taylorjdawson/OpenEE64) | Engine, native AoC, extension points, diagnostics, packaging, LAN validation and the tested pair | `develop` for coordination, [engine source](https://github.com/taylorjdawson/OpenEE64/tree/8d58aaa406f3ac4c73510f480beaa0f22520204d) for this test |
-| [Empire Earth: Age of AI](https://github.com/taylorjdawson/Empire-Earth-Age-of-AI) | Computer strategies, unit behavior, settings, native adapters, generator and AI fixtures | `main` for orientation, [Mac source](https://github.com/taylorjdawson/Empire-Earth-Age-of-AI/tree/af162393eb36766e0ec2ae085030d4cb197f8a21) for this test |
+| [Empire Earth: Age of AI](https://github.com/taylorjdawson/Empire-Earth-Age-of-AI) | Computer strategies, unit behavior, settings, native adapters, generator and AI fixtures | `main` for orientation, [Mac source](https://github.com/taylorjdawson/Empire-Earth-Age-of-AI/tree/fc6ca175f4ee8845afb3dc0efc2f57e74cca75b2) for this test |
 
 The AI generator reads marks and exports from the selected engine build.
 Its C++ adapters translate those calls for the mod. Changing either side
@@ -74,14 +74,14 @@ The handoff commit has identical code and the exact revision expected by
 the integration test. Require the A1 comparison to pass before using its
 output. Never substitute the latest inventory for the reference.
 
-Follow [the paired build commands](https://github.com/taylorjdawson/Empire-Earth-Age-of-AI/blob/af162393eb36766e0ec2ae085030d4cb197f8a21/docs/handoffs/a2-treaty-income.md#reproduce-in-isolated-checkouts)
+Follow [the paired build commands](https://github.com/taylorjdawson/Empire-Earth-Age-of-AI/blob/fc6ca175f4ee8845afb3dc0efc2f57e74cca75b2/docs/handoffs/a2-treaty-income.md#reproduce-in-isolated-checkouts)
 with the selected OPENEE64 and AI sources. Build the engine and run the
 generator before the treaty fixture. A fresh AI checkout lacks the
 generated headers that fixture includes. A2_READER points to the
 separate inventory checkout at `70ff4c986d87cafe8e4a491fb31d0f7fca6e89f9`.
 A2_CONTROL points to the comparison clone's `build/chains-inventory.json`.
 Keep generated output private. Once the engine and control are prepared,
-run the [integrated checks](https://github.com/taylorjdawson/Empire-Earth-Age-of-AI/blob/af162393eb36766e0ec2ae085030d4cb197f8a21/docs/handoffs/a2-integration.md#reproduce)
+run the [integrated checks](https://github.com/taylorjdawson/Empire-Earth-Age-of-AI/blob/fc6ca175f4ee8845afb3dc0efc2f57e74cca75b2/docs/handoffs/a2-integration.md#reproduce)
 from the AI root. Confirm all thirteen binding tests ran without skips.
 
 ## Results and next work
@@ -122,8 +122,7 @@ overload and the compiled paths.
 
 The packaged 71-unit module and expansion shared 48 override targets.
 Before launch, the signed bundle check verified 755 AI and 2,160
-expansion imports from the executable. The module needs an actual
-match to verify loading and decisions. Keep binaries and data private.
+expansion imports from the executable. Keep binaries and data private.
 A clean clone of the pinned AI revision against this host passed all
 thirteen binding tests, rebuilt with the following command and passed
 the same signed bundle check after private staging.
@@ -152,13 +151,43 @@ geometry later. Leave concurrent collection, copied rendering and
 during-step rendering disabled. No reported crash was reproduced.
 
 Use `A2_ENGINE_CALLS=1` to locate callers if any gaps reappear.
-See the [integration checks](https://github.com/taylorjdawson/Empire-Earth-Age-of-AI/blob/af162393eb36766e0ec2ae085030d4cb197f8a21/docs/handoffs/a2-integration.md#reproduce)
-and [trial procedure](https://github.com/taylorjdawson/Empire-Earth-Age-of-AI/blob/af162393eb36766e0ec2ae085030d4cb197f8a21/docs/handoffs/a2-module-layout.md).
-No live trial ran while another game occupied the Mac. Reserve #5 on an
-idle Mac. Compare a fresh classic control and a separate AoC-first AI
-trial. Require both modules to start and both computer slots to report
-economy updates. Check carrier cleanup, training, targeting, repair,
-saves and replay before LAN. The Windows overload test is synthetic.
+See the [integration checks](https://github.com/taylorjdawson/Empire-Earth-Age-of-AI/blob/fc6ca175f4ee8845afb3dc0efc2f57e74cca75b2/docs/handoffs/a2-integration.md#reproduce)
+and [trial procedure](https://github.com/taylorjdawson/Empire-Earth-Age-of-AI/blob/fc6ca175f4ee8845afb3dc0efc2f57e74cca75b2/docs/handoffs/a2-module-layout.md).
+
+## Live opening on one Mac
+
+Use fresh writable copies, one game per Mac and a reservation on #5.
+An isolated classic control with no AI module matched the earlier 1.0.7
+Continental control on all 470 shared ticks. A first AI trial on `af162393`
+revealed a missing spaceship collision registration and reads of two
+unused stock slots. The current trial checker rejects that run. The fix
+in `42f1221e` keeps the earlier speed registrations and sets unused CSV
+columns to zero. Only documentation changed between that fix and the pin.
+
+Two new trials used seed 106, Continental Small, Easy, Very Fast, 20
+physics ticks per second, lockstep, one human and two computer slots.
+Both logged all 410 AoC overrides followed by 286 AI overrides, including
+48 over AoC. Both computer players switched to Age of AI and placed
+settlements. Use the private checker after each trial.
+
+| Trial | Harness play seconds | Logged ticks | Economy rows per computer during sampling | Final computer populations |
+|---|---:|---:|---:|---:|
+| First | 44 | 993 | 12 | 9 and 9 |
+| Repeat | 48 | 1,075 | 13 | 9 and 10 |
+
+Require contiguous tick numbers starting at zero. With FIRST and REPEAT
+set to the two private output directories, run
+
+```sh
+"$PY" -IB "$OPENEE64/tools/harness/differential/sync_compare.py" "$FIRST/sync.log" "$REPEAT/sync.log"
+```
+
+Ticks 0 through 992 matched across the six simulation fields including
+seed, units and checksum. Wall-clock inputs and lead are excluded. The
+harness ended its own processes. Clean shutdown, later epochs, live
+spaceship contact, transport, attacks and recovery after a save still
+need testing. Try Planets Small next. The Windows overload test uses
+synthetic metadata. No LAN or long-game result is implied.
 
 ## Handoff and upstream work
 

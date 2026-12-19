@@ -1,6 +1,6 @@
 {
   "target": "macos-arm64",
-  "stage": "signed-bundle-live-pending",
+  "stage": "local-aoc-ai-smoke",
   "engine": {
     "repository": "taylorjdawson/OpenEE64",
     "branch": "codex/a2-engine-module",
@@ -9,7 +9,7 @@
   "ai": {
     "repository": "taylorjdawson/Empire-Earth-Age-of-AI",
     "branch": "codex/a2-integration",
-    "commit": "af162393eb36766e0ec2ae085030d4cb197f8a21",
+    "commit": "fc6ca175f4ee8845afb3dc0efc2f57e74cca75b2",
     "upstream_base": "00166b3715e0dd40fb9b91caa3e5bdd9b4685e69"
   }
 }
