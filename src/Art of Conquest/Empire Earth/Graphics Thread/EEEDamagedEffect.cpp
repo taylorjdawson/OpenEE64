@@ -133,9 +133,9 @@ long EEEDamagedEffect::Step()
     }
     if (theUnit->mTileNode) {
         long theTag = this->GetGraphicEffect()->GetLinkedEffect1()->mTagPointKind;
-        theList = theUnit->GetModel()->GetTagPoints(theUnit->mComplexUnit->GetAnimation(), theTag);
+        theList = EEGetDamageTagPoints(theUnit->GetModel(), theUnit->mComplexUnit->GetAnimation(), theTag);
     } else
-        theList = theUnit->GetModel()->GetTagPoints(0, this->GetGraphicEffect()->GetLinkedEffect1()->mTagPointKind);
+        theList = EEGetDamageTagPoints(theUnit->GetModel(), 0, this->GetGraphicEffect()->GetLinkedEffect1()->mTagPointKind);
     if (theList)
         theCount = theList->GetNumTagPoints();
     else
