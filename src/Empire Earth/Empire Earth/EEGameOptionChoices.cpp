@@ -111,6 +111,27 @@ bool EEFindGameOptionChoice(EEGameOptionChoice inChoice, long inValue, unsigned 
     return false;
 }
 
+// Only the display can use a preceding entry. Keep EEFindGameOptionChoice exact for validation.
+// With custom steps both lobbies must use the same list as the game, including the final shorter step.
+bool EEFindDisplayedGameOptionChoice(EEGameOptionChoice inChoice, long inValue, unsigned long& outEntry)
+{
+    if (inChoice != kEEChoiceUnitLimit || gModHandlers[kModEventUnitLimitStep] == NULL)
+        return EEFindGameOptionChoice(inChoice, inValue, outEntry);
+    long theLimit = gWorldTable.GetLongValue(kWorldUnitLimit);
+    long theMost = gWorldTable.GetLongValue2(kWorldUnitLimit);
+    if (theLimit > theMost)
+        return false;
+    outEntry = 0;
+    while (theLimit < inValue && theLimit < theMost) {
+        long theNext = EENextUnitLimit(theLimit);
+        if (theNext <= theLimit || theNext > theMost || theNext > inValue)
+            break;
+        theLimit = theNext;
+        ++outEntry;
+    }
+    return true;
+}
+
 void EEGetGameOptionChoiceText(EEGameOptionChoice inChoice, long inValue, UWideString& outText)
 {
     outText = "";

@@ -1801,7 +1801,7 @@ void LobbyShowGameOptions(const EEGameOptions& inOptions, const EEGameOptionsPla
     }
     // DEVIATION (one list with the online lobby): the entry of ee/EEGameOptionChoices.h's list, as for the variant
     // below (the original: (limit - least) / 50, the same entry)
-    if (!EEFindGameOptionChoice(kEEChoiceUnitLimit, inOptions.GetUnitLimit(), theSelection))
+    if (!EEFindDisplayedGameOptionChoice(kEEChoiceUnitLimit, inOptions.GetUnitLimit(), theSelection))
         theSelection = (inOptions.GetUnitLimit() - gWorldTable.GetLongValue(26)) / 50;
     static_cast<UIComboBox*>(theForm->GetControl(kLobbyWorldUnitLimitCombo))->SetCurrentSelection(theSelection);
     sprintf(theText, "%ld", inOptions.GetUnitLimit());

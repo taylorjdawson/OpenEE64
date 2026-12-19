@@ -316,7 +316,7 @@ bool EELobbyFindOptionEntry(int inOption, long inValue, unsigned long& outEntry)
 {
     EEGameOptionChoice theChoice;
     return EELobbyGetOptionChoice(inOption, theChoice)
-        && EEFindGameOptionChoice(theChoice, EELobbyToGameValue(inOption, inValue), outEntry);
+        && EEFindDisplayedGameOptionChoice(theChoice, EELobbyToGameValue(inOption, inValue), outEntry);
 }
 
 // (never below the original's, so that whatever an original game sends is taken as before)
