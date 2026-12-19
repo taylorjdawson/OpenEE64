@@ -96,6 +96,12 @@ void EETestFixtureTick();   // EETestFixture.cpp (TEST ONLY)
 unsigned long EETestFixtureReplayInputs(std::deque<NEMessage*>& ioMessages, unsigned long inCount);   // EETestFixture.cpp (TEST ONLY)
 static const float kAreaEffectInterval = 2000.0f;
 long gU531CF0;
+
+EE_OVERRIDABLE(simulation)
+void EESeedGameRandom(unsigned int inSeed)
+{
+    srand(inSeed);
+}
 unsigned long gU531CF4;                     // 0x531cf4 (GetOutOfSynchChecksum: the last out-of-synch checksum)
 static unsigned long sReportedFirst;        // 0x531cf8
 static unsigned long sReportedSecond;       // 0x531cfc
@@ -717,6 +723,7 @@ void EEPhysics::Idle()
 // Runs one physics tick: game clock, civ timer, weather, paths, area effects, units, effects, calamities, AI,
 // scenario and game over; then the timing averages and, on a server, the autosave clock
 // NEAR: TMGetTime hoisted into ebx
+EE_OVERRIDABLE(simulation)
 void EEPhysics::Tick()
 {
     this->ReportStatistics();
@@ -964,7 +971,7 @@ void EEPhysics::ReportStatistics()
     unsigned long theTime = TMGetTime();
     if (sFirstReport) {
         sFirstReport = false;
-        srand(TMGetTime());
+        EESeedGameRandom(TMGetTime());
         sReportPeriod = rand() % 2500u + 2500u;
     }
     if (!(theTime - sLastReport > sReportPeriod))

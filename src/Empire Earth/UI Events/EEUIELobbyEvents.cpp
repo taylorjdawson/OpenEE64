@@ -402,7 +402,7 @@ long EEUIELEStart::ProcessEvent(UIForm* inForm, UIEntity* inEntity)
         static_cast<EEServer*>(gCommunications)->ResetXfer();
         static_cast<EEServer*>(gCommunications)->mLoadState = true;
         static_cast<EEServer*>(gCommunications)->AllowNewPlayers(false);
-        srand(TMGetTime());
+        EESeedGameRandom(TMGetTime());
         gCommunications->ProcessGuaranteedLocalUserInput(new EEMStartLoading(theHumans, rand()), kSlotNone);
         gGamePreferences.SetLastGameOptions(gGameOptions);
         inForm->GetControl(kLobbyStartGameButton)->SetDisplayMode(kDisplayModeHidden);

@@ -56,6 +56,15 @@
 #include "ee/EESaveLoad.h"
 #include "ee/EEAction.h"
 #include "ee/EEASaveGame.h"
+#include "ee/EEModOverride.h"
+
+// DEVIATION: the test harness can save without opening a dialog. Only this successful
+// action's close is conditional, leaving menu and multiplayer closes alone.
+EE_OVERRIDABLE(presentation)
+void EESaveDonePop(EEUserInterface* inUI)
+{
+    inUI->CloseForm(NULL);
+}
 
 // FUNCTION: EXE 0x404613
 // Creates the save-game action for a file name, flag and description
@@ -73,7 +82,7 @@ void EEASaveGame::Virtual4()
 {
     long theResult = SaveGame(this->mFileName, TMGetTime(), this->mFlag, this->mDescription);
     if (theResult == 0)
-        gUserInterface->CloseForm(NULL);
+        EESaveDonePop(gUserInterface);
     else
         gUIManager->DisplayMessage(gLoadSaveErrorMessage, true, NULL, NULL, true);
 }

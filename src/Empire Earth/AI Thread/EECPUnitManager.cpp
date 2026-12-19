@@ -249,6 +249,7 @@ void EECPUnitManager::ReleaseUnits()
 // Spreads the queued production of a building's class over its buildings on the same continent; the remainder
 // goes to the given building
 // DEVIATION (AoC as a mod): Art of Conquest's text, in both games (Empire Earth.exe 0x48ee84)
+EE_OVERRIDABLE(ai)
 void EECPUnitManager::BalanceProduction(EEComplexUnit* inUnit)
 {
     std::vector<long> theTechnologies;
