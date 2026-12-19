@@ -40,14 +40,15 @@ separate and compare its findings against A1 and A4.
   rendering test ran.
 
 
-- **A2 · Map list.** On `codex/a2-map-list` from `e8ed25ed`, marked
-  `EERandomMap::Initialize` for simulation overrides. A mod can extend
-  the sorted script list before game options take their defaults.
-  `python3 -IB tests/mods/map_list.py` compared the initializer and startup
-  caller with the base. It and `python3 -IB tools/override_entry.py check`
-  passed. After rebuilding, run `python3 -IB tests/mods/map_list.py --check-target`
-  and the paired AI registration fixture. No host build, game or LAN trial
-  in this source check.
+- **A2 · Map list.** Engine `affb0c04` adds a simulation mark to
+  `EERandomMap::Initialize`. Source parity against `e8ed25ed` and
+  `python3 -IB tools/override_entry.py check` passed. Against the coordinator's
+  arm64 build at `b06c037c`, `python3 -IB tests/mods/map_list.py --check-target`
+  verified the exports and startup caller. The [paired AI fixture](https://github.com/taylorjdawson/Empire-Earth-Age-of-AI/blob/962d379cadf54f2ee6bd060d31cf5547a79018b3/tests/map_list.py)
+  passed with `--check-target` after generation. It reproduced and then
+  verified a fix for skipped message registration without a log stream.
+  Scoped only. Run the combined strict check before live list, seed and LAN
+  validation.
 
 - **A2 diplomacy UI** on engine `e8ed25ed` and AI base `7242c578`.
   `"$PY" -IB tests/mods/diplomacy_button.py` passed the registered event
