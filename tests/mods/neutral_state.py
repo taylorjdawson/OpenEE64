@@ -45,6 +45,10 @@ for file, method in [
     kind = 'presentation' if file.startswith('Mods/') else 'simulation'
     assert 'EE_OVERRIDABLE(' + kind + ')\n' + method + '(' in source, method
 
+sectors = check(EE + 'AI Thread/EEAIContinentManager.cpp', 'void EEAIContinentManager::CreatePathSectors',
+                ('theSize <= 0xdc', 'EEUseGiganticPathSectors(theSize)'))
+assert body(sectors, 'bool EEUseGiganticPathSectors') == 'return inSide <= 0xdc;'
+
 forward = 'EEFindDropLocation(inUnit, outTarget, outPoint, inTarget);'
 for root in (EE, AOC):
     shot = check(root + 'Units/EEUnitClass.cpp', 'void EEUnitClass::FireShot', ('EEFindDropLocation', 'EEFindShotLocation'))

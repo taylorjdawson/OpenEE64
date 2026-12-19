@@ -968,6 +968,13 @@ void EEAIContinentManager::CreatePathAreas(EEMap* inMap)
     }
 }
 
+// The smaller map classes have already been handled. A simulation mod can extend the last class.
+EE_OVERRIDABLE(simulation)
+bool EEUseGiganticPathSectors(long inSide)
+{
+    return inSide <= 0xdc;
+}
+
 // FUNCTION: EXE 0x420b48
 // Builds the path-sector grid of inMap (sector and region size by map size) and the sub-sectors (one fill per tile
 // not yet in one, kept inside its sector), files them with their path areas, then links them (LinkSubSectorGrid)
@@ -995,7 +1002,7 @@ void EEAIContinentManager::CreatePathSectors(EEMap* inMap, EEAIAStarPathAreaStor
     } else if (theSize <= 0xa0) {
         theSectorSize = 0x13;
         gEEAIRegionSize = 0x10;
-    } else if (theSize <= 0xdc) {
+    } else if (EEUseGiganticPathSectors(theSize)) {
         theSectorSize = 0x15;
         gEEAIRegionSize = 0x12;
     } else {
