@@ -158,9 +158,7 @@ void EEMessage::ExecuteSelectionMessage()
         } else {
             static_cast<EEClient*>(gCommunications)->mFastSelectionLock->Enter();
             if (thePlayer->mPlayerID == gWorld.GetCurrentPlayer()->mPlayerID) {
-                gWorld.mExecutingLocalSelection = true;
-                this->Execute();
-                gWorld.mExecutingLocalSelection = false;
+                thePlayer->ExecuteLocalSelection(this, true);
                 if (this->mFastSelectionID == static_cast<EEClient*>(gCommunications)->mFastSelectionID) {
                     thePlayer->mSelectedGroup->CopySelection(thePlayer->mActiveGroup);
                     thePlayer->SetSelectedViewedUnit(thePlayer->mViewedUnit);
@@ -6828,6 +6826,14 @@ bool EEMSelectUnit::IsResponse(NEMessage* inMessage)
     return false;
 }
 
+// DEVIATION: the packer's output belongs to this message. The decoder and the lasso's continuation
+// chain are common to the built-in packer and any override.
+EE_OVERRIDABLE(simulation)
+void EEMSelectUnits::PackUnits(std::vector<unsigned long>& inUnits, unsigned long inOwner)
+{
+    this->mBufferSize = CompressUnits(inUnits, inOwner, this->mBuffer, this->mUnitsLeftOver);
+}
+
 // FUNCTION: EXE 0x4c5d7f
 // Creates a box selection: picks the local player's units of the given type in the rectangle and stores
 // them compressed (and decoded)
@@ -6840,7 +6846,7 @@ EEMSelectUnits::EEMSelectUnits(const GERectangle& inRectangle, long inUnitType, 
     gUnitPicker.PickUnits(this->mRectangle, gWorld.GetCurrentPlayer(), inUnitType, theUnits);
     long thePlayerID = gWorld.GetCurrentPlayer()->mPlayerID;
     this->mContinuesSelection = false;
-    this->mBufferSize = CompressUnits(theUnits, thePlayerID, this->mBuffer, this->mUnitsLeftOver);
+    this->PackUnits(theUnits, thePlayerID);
     DecompressUnits(this->mBuffer, this->mBufferSize, this->mUnitIDs);
 }
 
@@ -6853,7 +6859,7 @@ EEMSelectUnits::EEMSelectUnits(const EEMSelectUnits& inPrevious, unsigned char i
     this->mRectangle = inPrevious.mRectangle;
     this->mL30 = inPrevious.mL30;
     this->mContinuesSelection = true;
-    this->mBufferSize = CompressUnits(theUnits, inPrevious.mBuffer[0], this->mBuffer, this->mUnitsLeftOver);
+    this->PackUnits(theUnits, inPrevious.mBuffer[0]);
     DecompressUnits(this->mBuffer, this->mBufferSize, this->mUnitIDs);
 }
 

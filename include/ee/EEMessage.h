@@ -234,6 +234,8 @@ public:
     // that carries the next 63 of them (NULL when none are left): one that adds to the selection, sent right after
     EEMSelectUnits(const EEMSelectUnits& inPrevious, unsigned char inType);
     virtual EEMSelectUnits* CreateContinuation() const;
+    // DEVIATION: the same packing boundary for a new box and each continuation
+    void PackUnits(std::vector<unsigned long>& inUnits, unsigned long inOwner);
     virtual bool GetContinuesPlayerInput() const { return this->mContinuesSelection; }
     virtual void ExportMessage(unsigned char** outData, unsigned long& outSize);
     virtual unsigned long ExportSize();
