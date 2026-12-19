@@ -1,6 +1,6 @@
 # Age of AI handoff
 
-**A2 branch checkpoint · 2026-12-18.** See the [fork handoff](https://github.com/taylorjdawson/OpenEE64/blob/develop/docs/age-of-ai/STATUS.md)
+**A2 branch checkpoint · 2026-12-19.** See the [fork handoff](https://github.com/taylorjdawson/OpenEE64/blob/develop/docs/age-of-ai/STATUS.md)
 for current project priorities and the exact paired AI revision. Other rows
 below describe the historical baseline.
 
@@ -20,7 +20,7 @@ tests. Keep existing matches on their matching builds.
 |---|---|---|---|
 | [A0 · #1](https://github.com/taylorjdawson/OpenEE64/issues/1) | Ready | — | Reconstruct 1.0.6 and publish the reviewed source and fixture revisions on the fork. Repeat the focused checks. |
 | A1 | Waiting on A0 | — | Rebuild the newer engine with AoC and classic AI. Check the minimap, save round trip and paired control. |
-| [A2 · #7](https://github.com/taylorjdawson/OpenEE64/issues/7) | Combined arm64 entries under review | — | Run the paired module controls and resolve remaining bindings before any game trial. |
+| [A2 · #7](https://github.com/taylorjdawson/OpenEE64/issues/7) | 534 arm64 marks checked offline | — | Run the paired module controls and resolve remaining bindings before any game trial. |
 | A3 | Waiting on A1–A2 | — | Prove actual AoC behavior, module ordering and continued play after reload. |
 | [A4 · #3](https://github.com/taylorjdawson/OpenEE64/issues/3) | Ready for test design | — | Define compatibility fields and state comparison now. Verify join, replay and persistence on A3. |
 | A5 | Waiting on A4 | — | Run the release matrix on one candidate and link the results before a release decision. |
@@ -31,6 +31,17 @@ shared engine changes with A1. Keep the existing
 separate and compare its findings against A1 and A4.
 
 ## Evidence at handoff
+
+- **A2 · Engine bindings.** On top of `e8ed25ed`, build `b06c037c`
+  passed `python3 -IB tools/override_entry.py check` and
+  `python3 -IB tools/xbuild.py game --game ee --target macos-arm64 -j 6 --incremental`.
+  Run `python3 -IB tests/mods/ai_entries.py` with the resulting objects.
+  All 522 previous marks and 39,044 exports survived. The twelve additions
+  introduce six new globals and twelve pairs of entry slots and bases.
+  All 410 AoC chains are unchanged. The map and diplomacy target checks,
+  camera fixture, paratrooper regression and terrain comparison passed.
+  The [pairing guide](https://github.com/taylorjdawson/OpenEE64/blob/develop/docs/age-of-ai/PAIRING.md)
+  tracks the AI results and remaining work. No match was started.
 
 - **A2 · Graphs from e8ed25ed.** Three presentation entries wrap the
   long time series and post-game pruning and combination. The low-level

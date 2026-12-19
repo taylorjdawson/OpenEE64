@@ -21,6 +21,40 @@ ADDED = {
     SORT: ('ai', 'void (ptr, ptr)', 'User Interface Thread/EEFOFindNewTargetNearOldTarget.cpp'),
     TAGS: ('presentation', 'ptr (ptr, i64, i64)', 'Data Pre-Loading Thread/EEGraphicObject.cpp'),
 }
+EXTENSIONS = {
+    '_Z16EEGetCameraRangel':
+        ('presentation', 'float (i64)', 'Empire Earth/EECameraControl.cpp'),
+    '_ZN15EEUIEGrabScroll12ProcessEventEP6UIFormP8UIEntity':
+        ('presentation', 'i64 (ptr, ptr, ptr)', 'UI Events/EEUIEScrollZoomEvents.cpp'),
+    '_ZN19EEUIEKeyboardScroll12ProcessEventEP6UIFormP8UIEntity':
+        ('presentation', 'i64 (ptr, ptr, ptr)', 'UI Events/EEUIEScrollZoomEvents.cpp'),
+    '_ZN15EEUIEHotKeyZoom12ProcessEventEP6UIFormP8UIEntity':
+        ('presentation', 'i64 (ptr, ptr, ptr)', 'UI Events/EEUIEScrollZoomEvents.cpp'),
+    '_Z14EEPruneSummaryP6UGraph':
+        ('presentation', 'void (ptr)', 'UI Events/EEUIEPostGameSummaryEvents.cpp'),
+    '_Z16EECombineSummaryP6UGraphPKS_S0_':
+        ('presentation', 'void (ptr, ptr, ptr)', 'UI Events/EEUIEPostGameSummaryEvents.cpp'),
+    '_ZN14EEUIEWheelZoom12ProcessEventEP6UIFormP8UIEntity':
+        ('presentation', 'i64 (ptr, ptr, ptr)', 'UI Events/EEUIEWheelZoom.cpp'),
+    '_ZN23EEUIEMGDisplayDiplomacy12ProcessEventEP6UIFormP8UIEntity':
+        ('presentation', 'i64 (ptr, ptr, ptr)', 'UI Events/EEUIEMainGameEvents.cpp'),
+    '_Z18EECreateEditorFormP9UIManager':
+        ('presentation', 'ptr (ptr)', 'User Interface Thread/EEUIManager.cpp'),
+    '_Z20EEAppendSummaryPointP12UGraphSeriesRK8U2DPointIlE':
+        ('presentation', 'void (ptr, ptr)', 'User Interface Thread/EEUIPGSLineGraph.cpp'),
+    '_Z14EEResizeEditorP15EEUserInterfacemm':
+        ('presentation', 'void (ptr, i64, i64)', 'User Interface Thread/EEUserInterface.cpp'),
+    '_ZN11EERandomMap10InitializeERK10FSFileSpec':
+        ('simulation', 'i64 (ptr)', 'Random Map/EERandomMap.cpp'),
+}
+NEW_GLOBALS = {
+    '_Z14EEPruneSummaryP6UGraph',
+    '_Z14EEResizeEditorP15EEUserInterfacemm',
+    '_Z16EECombineSummaryP6UGraphPKS_S0_',
+    '_Z16EEGetCameraRangel',
+    '_Z18EECreateEditorFormP9UIManager',
+    '_Z20EEAppendSummaryPointP12UGraphSeriesRK8U2DPointIlE',
+}
 
 
 def digest(names):
@@ -35,11 +69,21 @@ def check():
     for binary in HOST, AOC:
         assert subprocess.check_output(['lipo', '-archs', binary], text=True).strip() == 'arm64'
     marks = json.loads((GAME / 'overridable.json').read_text())
-    baseline = [m for m in marks if m['name'] not in ADDED]
-    assert len(baseline) == 517 and len(marks) == 517 + len(ADDED)
+    prior = [m for m in marks if m['name'] not in EXTENSIONS]
+    assert len(prior) == 522 and len(marks) == 522 + len(EXTENSIONS)
+    assert sha256((json.dumps(prior, indent=1) + '\n').encode()).hexdigest() == (
+        '08f460d7d9a47ecad91ee61a21dd27cc883fdc6a05e7810374ff5a729e8eddbe')
+    baseline = [m for m in prior if m['name'] not in ADDED]
+    assert len(baseline) == 517 and len(prior) == 517 + len(ADDED)
     assert sha256((json.dumps(baseline, indent=1) + '\n').encode()).hexdigest() == (
         'b83ae01c45b67e4cd1994e67cf86f6db2e1637680eafe6336ab657c813e749b8')
     exports = symbols(HOST, '-gUj')
+    new = {'_' + n + suffix for n in EXTENSIONS for suffix in ('$base', '$slot')}
+    new.update('_' + n for n in NEW_GLOBALS)
+    assert new <= exports, new - exports
+    assert {'_' + n for n in EXTENSIONS} <= exports
+    exports -= new
+    assert digest(exports) == '3a55d6ad44b5c068e05d8e8149eef8385990c82174691c9d4b83a6ba24c77e82'
     added = {'_' + n + suffix for n in ADDED for suffix in ('', '$base', '$slot')}
     assert added <= exports, added - exports
     pane = {'__Z13UIGetPaneClipv', '__ZN9UIControl11SetPaneClipERK10UIPaneClip'}
@@ -62,12 +106,12 @@ def check():
     chains = {n for n in aoc if n.endswith('$next')}
     assert len(chains) == 410
     assert digest(chains) == '19a0495a9982f9fd6c1bece8d71a3bc3ff636b520ef5cfc15813bdb92b70fba0'
-    assert not aoc & (added | pane | {survivor})
+    assert not aoc & (new | added | pane | {survivor})
     imports = symbols(AOC, '-uj')
     assert imports & added == {'_' + CREDIT, '_' + TAGS}, imports & added
 
     table = (GAME / 'EEModOverridables.c').read_text()
-    for name, (kind, signature, source) in ADDED.items():
+    for name, (kind, signature, source) in (ADDED | EXTENSIONS).items():
         unit = 'Empire Earth/' + source
         mark = dict(name=name, kind=kind, signature=signature, unit=unit)
         assert marks.count(mark) == 1, name
@@ -79,8 +123,9 @@ def check():
         assert f'@"{name}$slot" = dso_local global ptr @"{name}$base"' in ir, name
         entry = ir.split('; the marked function ' + name + ':', 1)[1].split('\n}', 1)[0]
         assert f'load ptr, ptr @"{name}$slot"' in entry and 'musttail call' in entry, name
-        if name in (VISIBILITY, EXIT, SORT):
-            assert len(re.findall(r'\b(?:call|invoke) .*?@' + name + r'\(', ir)) == 1, name
+        if name in NEW_GLOBALS or name in (VISIBILITY, EXIT, SORT):
+            expected = 5 if name == "_Z16EEGetCameraRangel" else 1
+            assert len(re.findall(r'\b(?:call|invoke) .*?@' + name + r'\(', ir)) == expected, name
     for source, name in [('Units/EEUnit', CREDIT), ('Graphics Thread/EEEDamagedEffect', TAGS)]:
         stem = source.replace(' ', '_').replace('/', '__')
         obj = GAME / 'obj' / ('Empire_Earth__' + stem + '.cpp.o')
@@ -88,7 +133,7 @@ def check():
         ir = (AOC.parent / 'texts/Empire Earth' / (source + '.ll')).read_text()
         count = len(re.findall(r'\b(?:call|invoke) .*?@' + name + r'\(', ir))
         assert count == (2 if name == TAGS else 1), (source, count)
-    print('PASS five arm64 entries and callers, original host interface and 410 AoC chains')
+    print('PASS 17 arm64 entries and caller checks, original host interface and 410 AoC chains')
 
 
 if __name__ == '__main__':
