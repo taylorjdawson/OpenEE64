@@ -10,6 +10,7 @@
 
 #include "lle/ISEntity.h"
 #include "lle/UIEntity.h"
+#include "lle/UIPaneClip.h"
 
 class GEFont;
 class GERasterizer;
@@ -69,6 +70,14 @@ public:
     }
     void GetBgColor(GEColor& outColor) const { this->mBgRhombus.GetColorPerVertex(outColor, outColor, outColor, outColor); }
     const GERectangle& GetBgRectangle() const { return this->mBgRhombus.GetRectangle(); }
+    void SetPaneClip(const UIPaneClip& clip)
+    {
+        if (!(this->mPaneClip == clip)) {
+            this->mPaneClip = clip;
+            this->SetDirty(true);
+        }
+    }
+    const UIPaneClip& GetCopiedPaneClip() const { return this->mCopiedPaneClip; }
     const GERectangle& GetCopiedDrawRectangle() const { return this->mCopiedDrawRectangle; }
     unsigned long GetDisplayMode() const { return this->mDisplayMode; }
     unsigned long GetDrawCount() const { return this->mDrawCount; }
@@ -213,6 +222,7 @@ protected:
     bool mHasBgOpacity;                     // +0x9d
     bool mAlwaysDirty;                      // +0x9e
     unsigned long mMapAnchor;               // DEVIATION: ours (SetMapAnchor)
+    UIPaneClip mPaneClip, mCopiedPaneClip;   // DEVIATION: optional per-control window bounds
     mutable GE2DPoint mMappedMouse;         // DEVIATION: ours (GetMouseLocation of a mapped form's control)
 #if defined(LOWLEVELENGINE_EXPORTS) || defined(LLE_CURRENT_HEADERS)
     // Inferred guard (see LowLevelEngine.h: a static data member costs every includer a $E number)

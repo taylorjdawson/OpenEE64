@@ -628,10 +628,44 @@ long UIForm::DrawClippedText(const GERectangle& inRectangle, GEText* inText, UIC
     return this->DrawWindowClippedText(inRectangle, inText, inControl);
 }
 
+// Scope the copied bounds around the whole virtual call, including child
+// controls. The draw thread never reads a pane's live UI state.
+static thread_local const UIPaneClip* sPaneClip;
+
+const UIPaneClip* UIGetPaneClip()
+{
+    return sPaneClip;
+}
+
+namespace {
+struct UIPaneScope {
+    const UIPaneClip* previous;
+    UIPaneClip clip;
+    explicit UIPaneScope(const UIPaneClip& bounds) : previous(sPaneClip), clip(bounds)
+    {
+        if (clip.mEnabled) {
+            if (previous)
+                clip.Intersect(*previous);
+            sPaneClip = &clip;
+        }
+    }
+    ~UIPaneScope() { sPaneClip = previous; }
+};
+}
+
 // DEVIATION: the original's DrawClippedText (0x10071e99), a function of its own: the text clipped in the window's
 // pixels
-long UIForm::DrawWindowClippedText(const GERectangle& inRectangle, GEText* inText, UIControl* inControl)
+long UIForm::DrawWindowClippedText(const GERectangle& inWindow, GEText* inText, UIControl* inControl)
 {
+    GERectangle inRectangle = inWindow;
+    if (const UIPaneClip* clip = UIGetPaneClip()) {
+        if (inRectangle.GetLeft() < clip->mLeft) inRectangle.SetLeft(clip->mLeft);
+        if (inRectangle.GetTop() < clip->mTop) inRectangle.SetTop(clip->mTop);
+        if (inRectangle.GetRight() > clip->mRight) inRectangle.SetRight(clip->mRight);
+        if (inRectangle.GetBottom() > clip->mBottom) inRectangle.SetBottom(clip->mBottom);
+        if (inRectangle.GetLeft() >= inRectangle.GetRight() || inRectangle.GetTop() >= inRectangle.GetBottom())
+            return kErrorOK;
+    }
     std::vector<GERectangle> theRectangles;
     std::vector<GERectangle> theRemaining;
     long theResult = kErrorOK;
@@ -705,6 +739,7 @@ long UIForm::DrawPolygons()
         if (this->mDrawControls[i]) {
             if (theMapped)
                 UIAnchor::BeginMapping(this, this->mDrawControls[i]->GetMapAnchor());
+            UIPaneScope theClip(this->mDrawControls[i]->GetCopiedPaneClip());
             theResult = this->mDrawControls[i]->DrawPolygons();
         }
     if (theMapped)
@@ -719,6 +754,7 @@ long UIForm::DrawPolygons()
             theShadow.SetRectangle(theShadowRectangle);
             this->mManager->GetRasterizer()->Draw(&theShadow, this->mManager->GetScreen());
         }
+        UIPaneScope theClip(this->mCopiedPopup->GetCopiedPaneClip());
         theResult = this->mCopiedPopup->DrawPolygons();
         if (theMapped)
             UIAnchor::EndMapping();
@@ -736,12 +772,14 @@ long UIForm::DrawTextA()
         for (i = this->mControlCount - 1; i >= 0; i--)
             if (this->mDrawControls[i]) {
                 UIForm::sTextControl = this->mDrawControls[i];   // DEVIATION: ours (DrawClippedText)
+                UIPaneScope theClip(this->mDrawControls[i]->GetCopiedPaneClip());
                 theResult = this->mDrawControls[i]->DrawTextA();
                 UIForm::sTextControl = NULL;
                 this->mDrawControls[i] = NULL;
             }
         if (this->mCopiedPopup) {
             UIForm::sTextControl = this->mCopiedPopup;   // DEVIATION: ours (DrawClippedText)
+            UIPaneScope theClip(this->mCopiedPopup->GetCopiedPaneClip());
             theResult = this->mCopiedPopup->DrawTextA();
             UIForm::sTextControl = NULL;
             this->mPopupDrawCount--;
@@ -751,6 +789,7 @@ long UIForm::DrawTextA()
         for (i = this->mControlCount - 1; i >= 0; i--)
             if (this->mDrawControls[i]) {
                 UIForm::sTextControl = this->mDrawControls[i];   // DEVIATION: ours (DrawClippedText)
+                UIPaneScope theClip(this->mDrawControls[i]->GetCopiedPaneClip());
                 theResult = this->mDrawControls[i]->DrawTextA();
                 UIForm::sTextControl = NULL;
                 this->mDrawControls[i] = NULL;

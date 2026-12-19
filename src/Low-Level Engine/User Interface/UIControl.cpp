@@ -161,6 +161,7 @@ long UIControl::CopyData()
     this->mCopiedBorderOpacity = this->mBorderOpacity;
     this->mCopiedBorderType = this->mBorderType;
     this->mCopiedDrawRectangle = this->mRectangle;
+    this->mCopiedPaneClip = this->mPaneClip;
     this->mDrawCount = this->mForm->GetManager()->GetNumberOfSurfaces();
     return kErrorOK;
 }
