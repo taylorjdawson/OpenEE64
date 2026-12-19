@@ -1,6 +1,7 @@
 // C:\EEX\Empire Earth\Graphics Thread\EEE3DHurricane.cpp (no __FILE__; name from the RTTI class and its key
 // "EEE3DHurricane-Data"). 0xf1600..0xf2046: the key chain, both ctors .. Virtual4C (StopSound and SetSound fold into
 // EEE3DVirus's). Unit flags: the exe's module set.
+#include "ee/EEModOverride.h"
 #include <windows.h>
 
 #include "lle/LowLevelEngine.h"
@@ -180,6 +181,7 @@ long EEE3DHurricane::SetUp()
 
 // FUNCTION: EXE 0x4f1a61
 // Draws the hurricane's model with its orbitals turned and clockwise culling, then restores the culling
+EE_OVERRIDABLE(presentation)
 long EEE3DHurricane::DrawPass6()
 {
     GETransformation theTransformation;

@@ -1,5 +1,6 @@
 // C:\EEX\Empire Earth\Graphics Thread\EEE3DVirus.cpp (no __FILE__; name from the RTTI class and its key
 // "EEE3DVirus-Data"). 0xfdbab..0xfe553: the key chain, both ctors .. SetSound. Unit flags: the exe's module set.
+#include "ee/EEModOverride.h"
 #include <windows.h>
 
 #include "lle/LowLevelEngine.h"
@@ -163,6 +164,7 @@ long EEE3DVirus::SetUp()
 // Draws the animated virus model with its texture scrolled and its orbitals turned, fading out over the last tenth of
 // its life; restores the texture coordinates
 // NEAR: the original calls the vectors' _Ptrit::operator+ out of line (inline budget: frame temporaries)
+EE_OVERRIDABLE(presentation)
 long EEE3DVirus::DrawPass5()
 {
     std::vector<float> theCoordinates;

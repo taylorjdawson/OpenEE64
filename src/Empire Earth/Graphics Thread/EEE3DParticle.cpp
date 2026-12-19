@@ -1,6 +1,7 @@
 // C:\EEX\Empire Earth\Graphics Thread\EEE3DParticle.cpp (file name inferred: no __FILE__; real key/RTTI
 // and static-pool chains delimit original unit 0xf4bf3..0xf5d94). Prior Nuclear ends at0xf4bf3;
 // registered Emitter key follows at0xf5d94. 34 original functions/4513B, including real pool COMDATs.
+#include "ee/EEModOverride.h"
 #include <windows.h>
 
 #include "lle/LowLevelEngine.h"
@@ -314,6 +315,7 @@ long EEE3DParticle::Load(unsigned long inMajorVersion, unsigned long inMinorVers
 // FUNCTION: EXE 0x4f556b
 // Draws the particle model with the effect's colour and growing size, alpha blended and fading with age, or
 // additively lit when the effect's flag 1 is set; restores the model colour, opacity and fog
+EE_OVERRIDABLE(presentation)
 long EEE3DParticle::DrawPass6()
 {
     GEColor theColor(this->mGraphicEffect->GetParam5(), this->mGraphicEffect->GetParam6(), this->mGraphicEffect->GetParam7());

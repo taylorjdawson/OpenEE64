@@ -19,6 +19,7 @@ class EEDoppelganger;
 class EEGhostUnit;
 class EEMap;
 class EEPlayer;
+class GERectangle;
 
 #ifdef EE_EERENDERLISTS_H
 // Presentation-only borrow for WalkVisibleTiles. The caller holds the picker
@@ -83,6 +84,9 @@ public:
     // Presentation only. The host owns pool lifetime and the ghost's media reference.
     void PrepareRecordPools(bool inUnitsFull, bool inShadowsFull);
     void FillGhostRecord(EEGhostUnit* inGhost, EERenderUnitRecord& outRecord);
+    void PrepareFrameTerrain();
+    void PickFrameUnits(const GERectangle& inRectangle, EEPlayer* inPlayer);
+    EEUnit* PickFrameUnit();
     void WalkVisibleTiles(EEVisibleWalk& ioWalk);
     void FillObject(EEUnit* inUnit, EERenderShadow* outObject, EERenderShadowMap& ioMap, EERenderFrameInfo& ioInfo);
     void FillDoppelgangerObject(EEDoppelganger* inDoppelganger, EERenderShadow* outObject, unsigned long& ioCount,

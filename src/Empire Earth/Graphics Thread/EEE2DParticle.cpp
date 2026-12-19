@@ -1,6 +1,7 @@
 // C:\EEX\Empire Earth\Graphics Thread\EEE2DParticle.cpp (no __FILE__; name from the RTTI class and its key
 // "EEE2DParticle-Data"). 0xe4729..0xe56d0: the key chain, the pool's chain, the ctor .. Step, then
 // UMemoryPool<EEE2DParticle>'s COMDATs (and the particle's ??_E); EEE2DPlasmaPulse.cpp follows.
+#include "ee/EEModOverride.h"
 #include <windows.h>
 
 #include "lle/LowLevelEngine.h"
@@ -374,6 +375,7 @@ long EEE2DParticle::Load(unsigned long inMajorVersion, unsigned long inMinorVers
 // FUNCTION: EXE 0x4e5078
 // Draws the particle as a coloured sprite growing from the start size and fading with age (two sprite styles by
 // flag 1); returns 0
+EE_OVERRIDABLE(presentation)
 long EEE2DParticle::DrawPass6()
 {
     if (!this->mGraphicEffect->mFlag1) {

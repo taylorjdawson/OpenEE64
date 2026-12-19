@@ -1,6 +1,7 @@
 // C:\EEX\Empire Earth\Graphics Thread\EEE3DSnow.cpp (no __FILE__; name from the RTTI class). 0xf9b6d..0xfb088: the
 // ctors .. Virtual6C with EEE3DSnowFlake's ctor and Update after their first users, then the template COMDATs of the
 // two vectors.
+#include "ee/EEModOverride.h"
 #include <windows.h>
 
 #include "lle/LowLevelEngine.h"
@@ -260,6 +261,7 @@ long EEE3DSnow::SetUp()
 // FUNCTION: EXE 0x4fa404
 // Draws every queued flake as the camera-facing spinning quad, alpha blended and fading within 1 unit of the camera;
 // stops at the first draw error
+EE_OVERRIDABLE(presentation)
 long EEE3DSnow::DrawPass6()
 {
     GETransformation theTransformation;

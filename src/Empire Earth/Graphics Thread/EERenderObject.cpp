@@ -1837,6 +1837,26 @@ void EERenderObject::PrepareRecordPools(bool inUnitsFull, bool inShadowsFull)
     EERenderLists::sInstance.GrowFullPools(inUnitsFull, inShadowsFull);
 }
 
+// Only the three frame-building calls. Preserve editor picks, the terrain
+// renderer and the caller's release of the referenced mouse hit.
+EE_OVERRIDABLE(presentation)
+void EERenderObject::PrepareFrameTerrain()
+{
+    this->Fn10E8D1();
+}
+
+EE_OVERRIDABLE(presentation)
+void EERenderObject::PickFrameUnits(const GERectangle& inRectangle, EEPlayer* inPlayer)
+{
+    gUnitPicker.PickUnits(inRectangle, inPlayer, 0, gU4E9230);
+}
+
+EE_OVERRIDABLE(presentation)
+EEUnit* EERenderObject::PickFrameUnit()
+{
+    return gUnitPicker.PickUnit(gMouse->mPosition, 1);
+}
+
 // FUNCTION: EXE 0x50eabe
 // Builds the frame's render lists: resets the pools, picks units, walks the visible tiles (units, map
 // objects, remembered ones) and the ghost units, and updates the music intensity and ambient sounds
@@ -1858,7 +1878,7 @@ void EERenderObject::FillRenderLists()
             sSwayClock += 2;
             sU529094 = theTime;
         }
-        this->Fn10E8D1();
+        this->PrepareFrameTerrain();
         // DEVIATION (no cap): pools the last frame filled grow, once its entries are let go (GrowFullPools)
         bool theUnitsFull
             = EERenderLists::sInstance.mRenderUnitCount >= EERenderLists::sInstance.mRenderUnits.size();
@@ -1886,7 +1906,7 @@ void EERenderObject::FillRenderLists()
         gU529044 = NULL;
         if (!gFreeCamera) {
             if (theSelection->GetIsDrawn())
-                gUnitPicker.PickUnits(theSelection->GetSelectionRectangle(), thePlayer, 0, gU4E9230);
+                this->PickFrameUnits(theSelection->GetSelectionRectangle(), thePlayer);
             else
                 gU4E9230.clear();
         } else {
@@ -1917,7 +1937,7 @@ void EERenderObject::FillRenderLists()
         theInfo.mYaw = UMArcTan2(-theDirection.GetX(), theDirection.GetY()) - 0.78539819f;
         sL52908C = (gB529065 ? sL52908C : gPhysics->mTicksRun) + 1;
         theInfo.mFrame = sL52908C;
-        theInfo.mPickedUnit = !gFreeCamera ? gUnitPicker.PickUnit(gMouse->mPosition, 1) : NULL;
+        theInfo.mPickedUnit = !gFreeCamera ? this->PickFrameUnit() : NULL;
         if (theInfo.mPickedUnit != NULL && theInfo.mPickedUnit->GetHitPoints() <= 0) {
             theInfo.mPickedUnit->Dereference();
             theInfo.mPickedUnit = NULL;

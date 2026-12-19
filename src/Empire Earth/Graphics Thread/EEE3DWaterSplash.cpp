@@ -1,5 +1,6 @@
 // C:\EEX\Empire Earth\Graphics Thread\EEE3DWaterSplash.cpp (no __FILE__; name from the RTTI class and its key
 // "EEE3DWaterSplashData"). 0x101c34..0x101fce: the key chain, both ctors .. Virtual4C.
+#include "ee/EEModOverride.h"
 #include <windows.h>
 
 #include "lle/LowLevelEngine.h"
@@ -125,6 +126,7 @@ long EEE3DWaterSplash::SetUp()
 // Draws the splash growing from its start size (eased; the eased age is written back), flattening with age and fading
 // out over the last tenth
 // NEAR: the original computes the flatness after loading the rasterizer; ours before
+EE_OVERRIDABLE(presentation)
 long EEE3DWaterSplash::DrawPass6()
 {
     GETransformation theTransformation(this->mTransformation);

@@ -4,6 +4,7 @@
 // 0x1001eb9f..0x100206c7: GEModel's ctors, dtor and core members, then its map COMDAT and the UList<GELOD*> pool init
 // pair (lle/GELOD.h via GEModel.h). AllocateInternalData differs from the original in block layout and register
 // choice.
+#include "ee/EEModOverride.h"
 #include <windows.h>
 
 #include "lle/LowLevelEngineCore.h"
@@ -417,6 +418,7 @@ unsigned long GEModel::GetPolygonCountOfHierarchy(unsigned long inLOD) const
 // FUNCTION: LLE 0x1001fb1d
 // Builds the graphics transform for the current frame (pre transform, internal transform, scale, post transform)
 // for the model and its sub-models
+EE_OVERRIDABLE(presentation)
 void GEModel::PrepareTransforms()
 {
     float theScale = this->mGraphicsScale;
