@@ -22,6 +22,8 @@ from fork-specific configuration.
    A local edit alone cannot reserve work across clones. Split overlapping
    work first. Keep unrelated experiments out of the change.
 3. Use isolated writable profiles, copied saves and one game process per Mac.
+   The only exception is a reserved [#8 loopback pair](https://github.com/taylorjdawson/OpenEE64/issues/8)
+   on an idle Mac. Only the local test coordinator may start both peers.
    Preserve the playable install. Keep game files, binaries, raw traces,
    private machine and player details, credentials and saves out of Git.
 4. When results, scope or blockers change, update **your row and evidence**

@@ -7,6 +7,10 @@ Apple Silicon Macs over LAN. Keep classic AI as the default. Install the
 candidate separately and keep existing games on Stability 1.0.6. Treat
 old saves as classic AI until migration has its own evidence.
 
+For single-Mac multiplayer testing see [the local pair](STATUS.md#single-mac-multiplayer).
+Keep this development build separate from the single-player pins and the
+two-Mac LAN results.
+
 ## What belongs in this fork
 
 - **OpenEE64 fork** — engine fixes, a manifest pinning the AI source and

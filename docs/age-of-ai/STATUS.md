@@ -21,7 +21,36 @@ remain unverified for the separate AI candidate.
 | A3 · AoC behavior | AoC-first activation and early economy verified locally | Exercise transport, attacks, epochs and recovery after reload. |
 | [A4 · #3](https://github.com/taylorjdawson/OpenEE64/issues/3) | [Two-Mac protocol](https://github.com/taylorjdawson/OpenEE64/blob/6f5103f1f16a71d5d50e34fd45cd3ec7e93c9490/docs/age-of-ai/MULTIPLAYER.md) and [fixed trial](https://github.com/taylorjdawson/OpenEE64/blob/6bfde00df17f8ea7fa4ad3d1081b18a125909f4f/docs/age-of-ai/SYNC_OBSERVERS.md) | Independently pin content, settings, override order and builds before the PT 0–15 trial. Observer code is separate from 1.0.7. |
 | [Diagnostics · #4](https://github.com/taylorjdawson/OpenEE64/issues/4) | [Local launcher and instructions](https://github.com/taylorjdawson/OpenEE64/blob/d7593628fe92b0d88f5abd11466957158845258e/tools/macos107/Readme.txt) | Check paired coverage, long games and frame, tick and input latency with recording on and off. Keep uploads disabled. |
+| [Local multiplayer · #8](https://github.com/taylorjdawson/OpenEE64/issues/8) | [Two-peer test harness](#single-mac-multiplayer) | Verify classic and Age of AI separately before the two-Mac run. |
 | A5 · release | Waiting on A4 | Run the full matrix on one pinned candidate. |
+
+## Single-Mac multiplayer
+
+Use the [run guide and engine source](https://github.com/taylorjdawson/OpenEE64/blob/4bb0879438d601f459425dba524914305ee55646/docs/LOCAL_MP.md)
+on `codex/mp-local` with the same [AI source](https://github.com/taylorjdawson/Empire-Earth-Age-of-AI/tree/fc6ca175f4ee8845afb3dc0efc2f57e74cca75b2).
+This is a test branch. Keep pair.json and the installed single-player app
+unchanged. Reserve one idle Mac via #5 for one coordinator and its two
+loopback peers. Do not overlap with any other game. Post aggregate results
+to #8 and keep the full session directory private.
+
+The 13 staging, 10 comparison and six coordinator tests passed, along
+with a two-process TCP and UDP test. The busy-machine guard detected a
+running game. Simulated peers exercised the failure cases, including a
+first mismatch at tick 47 and cleanup after a join timeout.
+
+On arm64 the 39,400 host exports are unchanged. The native module checks
+verified all 410 AoC and 286 Age of AI chains, with no AI ABI conflicts.
+All 13 AI binding tests passed. The host checks initially flagged the
+two test-only insertions in UI and lobby code. They passed after pinning
+each inserted block and retaining the rest of each source comparison.
+The terrain and paratrooper checks also passed. Signed peer staging
+passed for both profiles after excluding two converter logs before signing.
+The optional build-time retail table checks had no source tables.
+
+The player session occupied the Mac. The first live host/join/start, sync
+capture and host file transfer remain open. Run the classic control first,
+then Age of AI with the same seed and tick limit. Preserve the main menu
+multiplayer guard. Local direct IP does not establish two-Mac LAN results.
 
 ## Coordination
 
