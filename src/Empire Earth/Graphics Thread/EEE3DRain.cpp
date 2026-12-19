@@ -1,6 +1,7 @@
 // C:\EEX\Empire Earth\Graphics Thread\EEE3DRain.cpp (no __FILE__; name from the RTTI class). 0xf7394..0xf8ceb: the
 // ctors .. SetCursor (the sound helpers are inline COMDATs after their first users), then the template COMDATs of the
 // two drop vectors.
+#include "ee/EEModOverride.h"
 #include <windows.h>
 
 #include "lle/LowLevelEngine.h"
@@ -256,6 +257,7 @@ void EEE3DRain::Virtual64()
 
 // FUNCTION: EXE 0x4f7b55
 // Draws every queued drop as the camera-facing drop model, alpha blended; stops at the first draw error
+EE_OVERRIDABLE(presentation)
 long EEE3DRain::DrawPass6()
 {
     GETransformation theTransformation;

@@ -1,5 +1,6 @@
 // C:\EEX\Empire Earth\Graphics Thread\EEE3DDisease.cpp (no __FILE__; name from the RTTI class and its key
 // "EEE3DDisease-Data"). 0xebde9..0xec6e4: the key chain, both ctors .. SetSound. Unit flags: the exe's module set.
+#include "ee/EEModOverride.h"
 #include <windows.h>
 
 #include "lle/LowLevelEngine.h"
@@ -159,6 +160,7 @@ long EEE3DDisease::SetUp()
 // FUNCTION: EXE 0x4ec19d
 // Draws the cloud's model at its position with each orbital turned to its angle, fading out over the last tenth
 // of its life; returns the draw result
+EE_OVERRIDABLE(presentation)
 long EEE3DDisease::DrawPass5()
 {
     GETransformation theTransformation;
