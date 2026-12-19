@@ -2136,6 +2136,8 @@ struct EEWorldGameResult {
 // FUNCTION: EXE 0x53c9b4
 // Ends the game when decided: applies team victories, defeats players out of units and lets a last team win; returns
 // 2 when someone won, 1 when no human (or only one player) is left, else 0
+// DEVIATION (Age of AI): allow the optional test harness to observe victory checks during a handover.
+EE_OVERRIDABLE(simulation)
 long EEWorld::CheckGameOver()
 {
     std::vector<EEWorldGameResult> theResults;

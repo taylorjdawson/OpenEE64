@@ -1651,6 +1651,8 @@ void EEUIManager::DisplayCancel(const UWideString& inMessage, unsigned long inAl
 
 // FUNCTION: EXE 0x674db5
 // Shows a new message box with an optional OK button
+// DEVIATION (Age of AI): allow the optional test harness to observe messages without replacing the dialog.
+EE_OVERRIDABLE(presentation)
 void EEUIManager::DisplayMessage(const UWideString& inMessage, unsigned long inAlignment, UIForm* inForm,
                                  EEUIFErrorCallback inCallback, bool inFlag)
 {
