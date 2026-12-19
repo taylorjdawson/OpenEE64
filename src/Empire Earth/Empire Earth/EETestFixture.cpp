@@ -366,9 +366,15 @@ void EETestFixtureTick()
 {
     EETestFixturePinnedSave();
     static FILE* sFile = NULL;
+    static unsigned long sPairTicks = 0;
     static bool sTried = false;
     if (!sTried) {
         sTried = true;
+        // Sample the same half-open interval on each local peer. Wall-clock shutdown
+        // can be several ticks apart. Never truncate either log after comparison.
+        const char* theLimit = getenv("EE_TEST_MP_TICKS");
+        if (theLimit && getenv("EE_TEST_UI") && getenv("EE_TEST_MP_ROLE") && getenv("EE_TEST_MP_PORT"))
+            sPairTicks = strtoul(theLimit, NULL, 10);
         const char* theName = getenv("EE_TEST_SYNC");
         if (theName && *theName)
             sFile = fopen(theName, "w");
@@ -378,6 +384,8 @@ void EETestFixtureTick()
     if (!sFile)
         return;
     EEPhysics* thePhysics = gPhysics;
+    if (sPairTicks && (unsigned long)thePhysics->mNumTicksDone >= sPairTicks)
+        return;
     unsigned long theUnits = 0;
     for (RTSUnit* theUnit = gWorld.mUnits.mFirst; theUnit != NULL; theUnit = theUnit->mTileNode->mNext)
         theUnits++;
