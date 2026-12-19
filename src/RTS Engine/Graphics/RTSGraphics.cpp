@@ -4,6 +4,7 @@
 #include <windows.h>
 #include <chrono>
 
+#include "ee/EEModOverride.h"
 #include "lle/LowLevelEngine.h"
 #include "lle/UConfig.h"
 #include "lle/GEColor.h"
@@ -171,6 +172,13 @@ static void RTSFrameReady()
     sFrameSlot = 0.0;
 }
 
+// Delay for an ordinary pass only. The paced frame's writer yield and pending pause take precedence.
+EE_OVERRIDABLE(presentation)
+unsigned long RTSFrameIdleDelay(double inSecondsSinceDraw)
+{
+    return 1;
+}
+
 // FUNCTION: EXE 0x51a3d5
 // Runs the graphics thread: handles posted messages and, unless paused, quitting or suspended, updates the mouse and
 // renders a frame, every millisecond; signals when it ends
@@ -182,6 +190,7 @@ unsigned long RTSGraphics::Main(void* inGraphics)
     void* theParameter2;
     theGraphics->mThreadCreated->Set();
     UMSetFloatingPointPrecision(kFPPrecision24);
+    double theLastDraw = -1.0;
     while (!theGraphics->mIsQuitting) {
         long theResult = theGraphics->mThread->Receive(theMessage, theParameter1, theParameter2);
         if (UMGetFloatingPointPrecision() != kFPPrecision24)
@@ -194,6 +203,7 @@ unsigned long RTSGraphics::Main(void* inGraphics)
         double theFrameStart = RTSFrameNow();
         if (!EELobbyIsShown() && !theGraphics->mIsPaused && !theGraphics->mIsQuitting) {
             gMouse->mInputLock->Enter();
+            theLastDraw = theFrameStart;
             gISMouse->RefreshXY();
             gMouse->Update();
             gMouse->mInputLock->Leave();
@@ -229,10 +239,11 @@ unsigned long RTSGraphics::Main(void* inGraphics)
                     break;
             }
         } else {
+            unsigned long theDelay = RTSFrameIdleDelay(theLastDraw < 0.0 ? -1.0 : theFrameStart - theLastDraw);
 #ifdef _WIN32
-            Sleep(1);
+            Sleep(theDelay);
 #else
-            PlatSleep(1);
+            PlatSleep(theDelay);
 #endif
         }
     }

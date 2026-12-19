@@ -232,6 +232,7 @@ void EEUserInterface::ChangeRasterizer(long inRasterizer, long inScreen)
 // FUNCTION: EXE 0x6768fe
 // Resizes the game screen (unless the size is unchanged and not forced), relays out the forms and redraws the
 // mini map
+EE_OVERRIDABLE(presentation)
 void EEUserInterface::ResizeGameScreen(unsigned long inWidth, unsigned long inHeight, bool inForce, bool inFlag)
 {
     bool theWasShown = gMousePointer->mIsShown;

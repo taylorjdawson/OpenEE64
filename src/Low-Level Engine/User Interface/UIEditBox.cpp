@@ -10,6 +10,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "ee/EEModOverride.h"
 #include "lle/LowLevelEngine.h"
 #include "platform/PlatWindow.h"
 #include "lle/GEColor.h"
@@ -1700,6 +1701,7 @@ void UIEditBox::TabbedTo()
 
 // FUNCTION: LLE 0x1006dcfb
 // Processes held keys with a 500 ms repeat delay and 50 ms repeat; Enter in a single-line box fires its trigger
+EE_OVERRIDABLE(presentation)
 long UIEditBox::UpdateKeyboard()
 {
     bool theRepeat = false;
