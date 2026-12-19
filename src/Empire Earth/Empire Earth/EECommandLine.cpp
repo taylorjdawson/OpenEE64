@@ -72,6 +72,7 @@
 #include "ee/EECameraControl.h"
 #include "ee/EESaveLoad.h"
 #include "ee/EESaveGameFiles.h"
+#include "ee/EEModOverride.h"
 
 long EELoadSavedGameFile(const UString& inFileName, bool inFlag1, bool inFlag2, UString inDirectory, bool inArg);  // 0x14cfb1
 void CreatePlaneModels();                   // 0x1030ab (EEEffect.cpp)
@@ -125,6 +126,7 @@ UString gCommandLineSavedGame;
 // is remembered here and loaded as the screen first opens, from the interface's thread as the Load button loads
 // (EEUIEMSEOpen, EEStartLoadingSavedGame). Started here, before the interface's loop ran, the game never started
 // DEVIATION: the name may leave out the saved game's extension (gSavedGameExtension), which is then added
+EE_OVERRIDABLE(simulation)
 long EELoadGameFromCommandLine(const UString& inName)
 {
     gCommandLineSavedGame = inName;
@@ -366,6 +368,7 @@ bool EEJoinByIPFromCommandLine(const UString& inPlayerName, const UString& inAdd
 // false when the game should quit (update_saved_games)
 // DEVIATION (AoC as a mod): Art of Conquest's text, in both games (Empire Earth.exe 0x522a36): the balancer command
 // (EERunBalancer has an empty body in both retail games)
+EE_OVERRIDABLE(simulation)
 bool EEParseCommandLine(const char* inCommandLine)
 {
     std::vector<UString> theArguments;
