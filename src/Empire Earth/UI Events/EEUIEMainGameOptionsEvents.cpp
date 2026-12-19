@@ -72,6 +72,7 @@
 #include "ee/EEUIEGameSettingsEvents.h"
 #include "ee/EEUIEMainGameOptionsEvents.h"
 #include "ee/EEStringIDs.h"
+#include "ee/EEModOverride.h"
 static void OnResign(UIForm* inForm);
 static void OnRestartGame(UIForm* inForm);
 static void OnReturnToEditor(UIForm* inForm);
@@ -255,6 +256,14 @@ long EEUIEMGOEExitGame::ProcessEvent(UIForm* inForm, UIEntity* inEntity)
     return kErrorOK;
 }
 
+// DEVIATION: an accepted exit may issue a simulation command instead.
+// The question, cancellation and session checks stay with the game.
+EE_OVERRIDABLE(simulation)
+void EEExitAfterConfirmation()
+{
+    EEExitGame();
+}
+
 // FUNCTION: EXE 0x5e145b
 // Exits the game, unless the host is migrating or this is a playback session (then says why not)
 static void OnExitGame(UIForm* inForm)
@@ -262,7 +271,7 @@ static void OnExitGame(UIForm* inForm)
     UWideString theMessage;
     if (!(gCommunications->IsServer() ? static_cast<NESynchronousServer*>(gCommunications)->IsMigrating()
                                                   : static_cast<NESynchronousClient*>(gCommunications)->IsPlaybackRecordingSession()))
-        EEExitGame();
+        EEExitAfterConfirmation();
     else {
         gResource->GetString(IDS_YOU_CANNOT_EXIT_GAME_WHILE, theMessage);
         gUIManager->DisplayMessage(theMessage, true, NULL, 0, true);

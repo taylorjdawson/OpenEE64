@@ -904,6 +904,8 @@ public:
     unsigned long GetGameResult() const { return this->mGameResult; }
     // Non-virtual entry for a deposit or a mining building's yield, before ordinary stock accounting.
     void AddGatheredResource(long inIndex, long inAmount);
+    // Credited by TakeHit before the victim is killed. Series 2 is buildings, 3 is units.
+    void CreditKill(EEUnit* inVictim, long inSeries);
     float GetTributeFee() const { return this->mTributeFee; }  // (RefundTributes 0x1d5bfc: fld of the value, then fimul)
     long GetEnemy(unsigned long inPlayer) const { return this->mEnemies[inPlayer]; }
     // inline: inPlayer is this player or not at war with it (EECPCombatManager::IsValidTarget 0x473684 compares the

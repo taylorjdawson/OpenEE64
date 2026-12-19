@@ -813,7 +813,7 @@ void EEUnit::TakeHit(EEUnit* inAttacker, long inDamage, unsigned long inPlayerNu
                 long theCategory = theComplex->mUnitClass->mCategory;
                 long theSeries = theCategory == kUnitCategoryBuilding || theCategory == kUnitCategoryBuilding19 || theCategory == kUnitCategoryGate ||
                     theCategory == kUnitCategoryMiningBuilding ? 2 : 3;
-                ::gWorld.mPlayers[inPlayerNumber]->mSavedGroups.Reset(theSeries, 1);
+                ::gWorld.mPlayers[inPlayerNumber]->CreditKill(this, theSeries);
             }
             this->Kill(true, false, false);
             this->mHitPoints = theHitPoints;
