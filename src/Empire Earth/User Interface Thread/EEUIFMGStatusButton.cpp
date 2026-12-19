@@ -399,6 +399,7 @@ long EEUIFMGStatusButton::DrawPolygons()
 
 // FUNCTION: EXE 0x66ebb5
 // Draws the queued count over the button
+EE_OVERRIDABLE(presentation)
 long EEUIFMGStatusButton::DrawTextA()
 {
     if (this->mShowCount)

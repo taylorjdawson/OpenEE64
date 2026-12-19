@@ -1,6 +1,7 @@
 // C:\EEX\Empire Earth\Scenario Editor\EESEUICCommandUnits.cpp (file name inferred: no __FILE__). 0x197261..0x197393:
 // ctor, ??_G, dtor, MouseMove, MouseRButtonUp, StartCommand. After EESETSUICBPlayer.cpp, before
 // EESEUICTriggerSelectUnits.cpp. Unit flags: the exe module set.
+#include "ee/EEModOverride.h"
 #include <windows.h>
 #include <mbstring.h>
 #include <algorithm>
@@ -83,6 +84,7 @@ EESEUICCommandUnits::~EESEUICCommandUnits()
 
 // FUNCTION: EXE 0x5972e6
 // Tracks the right-drag and, once it sets a facing, rotates the selected units to it
+EE_OVERRIDABLE(simulation)
 long EESEUICCommandUnits::MouseMove(const GE2DPoint& inLocation)
 {
     EEUICCommandUnits::MouseMove(inLocation);
@@ -97,6 +99,7 @@ long EESEUICCommandUnits::MouseMove(const GE2DPoint& inLocation)
 
 // FUNCTION: EXE 0x597316
 // Ends the right-click: without a drag, deletes the unit under the mouse; then hides and frees the mouse
+EE_OVERRIDABLE(simulation)
 long EESEUICCommandUnits::MouseRButtonUp()
 {
     if (!this->mHasFacing)

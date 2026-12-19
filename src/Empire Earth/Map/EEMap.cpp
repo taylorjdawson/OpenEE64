@@ -168,6 +168,15 @@ void EEMap::PlaceUnitOnGround(EEUnit* inUnit)
     }
 }
 
+// DEVIATION: narrowly scoped hooks for restoring and painting terrain. Ordinary map generation and
+// direct mesh edits still use the original functions.
+void EEEditorColorSet(GETerrainMesh* inMesh, unsigned long inX, unsigned long inY, unsigned long inSet);
+void EEEditorWaterColorSet(GETerrainMesh* inMesh, unsigned long inX, unsigned long inY);
+void EELoadTileTexture(EEMap* inMap, long inX, long inY, long inTexture, bool inUnload);
+void EECliffTileTexture(EEMap* inMap, long inX, long inY, long inTexture, bool inUnload);
+void EERemoveCliffTile(EEMap* inMap, long inX, long inY, long inTerrain);
+void EELoadCliffs(EEMap* inMap, long inLeft, long inRight, long inBottom, long inTop);
+
 // FUNCTION: EXE 0x51bdaa
 // Refreshes the terrain type of the four tiles around a vertex, then gives the vertex the water colour set
 // when below sea level, else its terrain's colour set
@@ -196,14 +205,14 @@ void EEMap::UpdateWater(long inX, long inY)
             theY = inY - 1;
     }
     if (theMesh.GetZ(inX, inY) < 0.0f)
-        theMesh.SetWaterColorSet(inX, inY);
+        EEEditorWaterColorSet(&theMesh, inX, inY);
     else {
         long theTextureSet;
         if (theMesh.GetIsValidTile(theX - 1, theY - 1))
             theTextureSet = theMesh.GetTextureSetID(theX - 1, theY - 1);
         else
             theTextureSet = theMesh.GetTextureSetID(theX, theY);
-        theMesh.SetColorSet(inX, inY,
+        EEEditorColorSet(&theMesh, inX, inY,
                                  EETerrainTypeTable::Get(EETerrainTable::Get(theTextureSet)->mColorType)->mColorSetID);
     }
 }
@@ -472,12 +481,12 @@ long EEMap::Load(unsigned long inMajorVersion, unsigned long inMinorVersion, FSF
                         this->GetTile(x, y)->SetTerrainType(theType, theLocation, this);
                         theTerrain->Load(this->mTerrainMesh);
                     } else {
-                        this->SetTileTerrain(x, y, theDefault->mTextureSetID, false);
+                        EELoadTileTexture(this, x, y, theDefault->mTextureSetID, false);
                         EETileLocation theLocation(x, y);
                         this->GetTile(x, y)->SetTerrainType(theDefault->mTerrainType, theLocation, this);
                     }
                 } else {
-                    this->SetTileTerrain(x, y, theDefault->mTextureSetID, false);
+                    EELoadTileTexture(this, x, y, theDefault->mTextureSetID, false);
                     EETileLocation theLocation(x, y);
                     this->GetTile(x, y)->SetTerrainType(theDefault->mTerrainType, theLocation, this);
                 }
@@ -509,12 +518,12 @@ long EEMap::Load(unsigned long inMajorVersion, unsigned long inMinorVersion, FSF
                         }
                         theTerrain->Load(this->mTerrainMesh);
                     } else {
-                        this->SetTileTerrain(x, y, theDefault->mTextureSetID, false);
+                        EELoadTileTexture(this, x, y, theDefault->mTextureSetID, false);
                         EETileLocation theLocation(x, y);
                         this->GetTile(x, y)->SetTerrainType(theDefault->mTerrainType, theLocation, this);
                     }
                 } else {
-                    this->SetTileTerrain(x, y, theDefault->mTextureSetID, false);
+                    EELoadTileTexture(this, x, y, theDefault->mTextureSetID, false);
                     EETileLocation theLocation(x, y);
                     this->GetTile(x, y)->SetTerrainType(theDefault->mTerrainType, theLocation, this);
                 }
@@ -529,7 +538,7 @@ long EEMap::Load(unsigned long inMajorVersion, unsigned long inMinorVersion, FSF
     delete this->mEffectRegions;
     this->mUnitRegions = new RTSRegionTable<EEComplexUnit*>(this, 3);
     this->mEffectRegions = new EEEffectsTable(this, 10);
-    this->UpdateCliffs(0, this->mSize, 0, this->mSize);
+    EELoadCliffs(this, 0, this->mSize, 0, this->mSize);
     return theResult;
 }
 
@@ -681,19 +690,19 @@ void EEMap::SetCliffColorSets(long inLeft, long inRight, long inTop, long inBott
                 switch (i) {
                 case 0:
                     if (!(-this->GetF1955F4() > this->mTerrainMesh.GetZ(x, y + 1)))
-                        this->mTerrainMesh.SetColorSet(x, y + 1, theCliff->mColorSetID);
+                        EEEditorColorSet(&this->mTerrainMesh, x, y + 1, theCliff->mColorSetID);
                     break;
                 case 1:
                     if (!(-this->GetF1955F4() > this->mTerrainMesh.GetZ(x + 1, y + 1)))
-                        this->mTerrainMesh.SetColorSet(x + 1, y + 1, theCliff->mColorSetID);
+                        EEEditorColorSet(&this->mTerrainMesh, x + 1, y + 1, theCliff->mColorSetID);
                     break;
                 case 2:
                     if (!(-this->GetF1955F4() > this->mTerrainMesh.GetZ(x, y)))
-                        this->mTerrainMesh.SetColorSet(x, y, theCliff->mColorSetID);
+                        EEEditorColorSet(&this->mTerrainMesh, x, y, theCliff->mColorSetID);
                     break;
                 case 3:
                     if (!(-this->GetF1955F4() > this->mTerrainMesh.GetZ(x + 1, y)))
-                        this->mTerrainMesh.SetColorSet(x + 1, y, theCliff->mColorSetID);
+                        EEEditorColorSet(&this->mTerrainMesh, x + 1, y, theCliff->mColorSetID);
                     break;
                 }
             }
@@ -706,6 +715,7 @@ void EEMap::SetCliffColorSets(long inLeft, long inRight, long inTop, long inBott
 // then makes tiles with three or more cliff neighbours cliffs too
 // DEVIATION (AoC as a mod): Art of Conquest's text, in both games (Empire Earth.exe 0x512fb0)
 // port: theMin is a double: the original keeps it on the x87 stack, unrounded
+EE_OVERRIDABLE(simulation)
 void EEMap::UpdateCliffs(long inLeft, long inRight, long inBottom, long inTop)
 {
     long theRandomTerrains[32][32];
@@ -775,7 +785,7 @@ void EEMap::UpdateCliffs(long inLeft, long inRight, long inBottom, long inTop)
                             theTerrain = theCliff->mLastTerrain;
                         else
                             theTerrain = theRandomTerrains[tx % 32][ty % 32];
-                        this->SetTileTerrain(tx, ty, EETerrainTable::Get(theTerrain)->mTextureSetID, true);
+                        EECliffTileTexture(this, tx, ty, EETerrainTable::Get(theTerrain)->mTextureSetID, true);
                     }
                 }
                 this->SetCliffColorSets(x - 1, x, y, y - 1, EETerrainTable::Get(theCliff->mFirstTerrain)->mColorType);
@@ -847,7 +857,7 @@ void EEMap::RemoveFlatCliffs(unsigned long inLeft, unsigned long inRight, unsign
                 theMax = theZ;
             if (!(theMax - theMin < theFlat) || theTile->mTerrainType != kTerrainCliff)
                 continue;
-            this->PaintTerrain(x, y, this->mU195650);
+            EERemoveCliffTile(this, x, y, this->mU195650);
             EETileLocation theLocation(x, y);
             theTile->SetTerrainType(EETerrainTable::Get(this->mU195650)->mTerrainType, theLocation, this);
         }
@@ -1021,4 +1031,40 @@ unsigned long EEMap::GetTileCount()
 bool EEPlayer::IsAlliedWith(EEPlayer* inPlayer)
 {
     return inPlayer == this || this->mEnemies[inPlayer->mPlayerID] == 0 && inPlayer->mEnemies[this->mPlayerID] == 0;
+}
+
+EE_OVERRIDABLE(simulation)
+void EEEditorColorSet(GETerrainMesh* inMesh, unsigned long inX, unsigned long inY, unsigned long inSet)
+{
+    inMesh->SetColorSet(inX, inY, inSet);
+}
+
+EE_OVERRIDABLE(simulation)
+void EEEditorWaterColorSet(GETerrainMesh* inMesh, unsigned long inX, unsigned long inY)
+{
+    inMesh->SetWaterColorSet(inX, inY);
+}
+
+EE_OVERRIDABLE(simulation)
+void EELoadTileTexture(EEMap* inMap, long inX, long inY, long inTexture, bool inUnload)
+{
+    inMap->SetTileTerrain(inX, inY, inTexture, inUnload);
+}
+
+EE_OVERRIDABLE(simulation)
+void EECliffTileTexture(EEMap* inMap, long inX, long inY, long inTexture, bool inUnload)
+{
+    inMap->SetTileTerrain(inX, inY, inTexture, inUnload);
+}
+
+EE_OVERRIDABLE(simulation)
+void EERemoveCliffTile(EEMap* inMap, long inX, long inY, long inTerrain)
+{
+    inMap->PaintTerrain(inX, inY, inTerrain);
+}
+
+EE_OVERRIDABLE(simulation)
+void EELoadCliffs(EEMap* inMap, long inLeft, long inRight, long inBottom, long inTop)
+{
+    inMap->UpdateCliffs(inLeft, inRight, inBottom, inTop);
 }
