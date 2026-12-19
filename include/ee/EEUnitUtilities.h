@@ -107,6 +107,8 @@ void EEForEachPlayersUnit(EEUUUnitFunctor* inFunctor);
 // 0x2467bb with the types its body reads (ee/EEAreaUtilities.h declares EEUnit* first) (provisional name)
 double EEGetDistanceSquared(EEComplexUnit* inUnit, EEComplexUnit* inOther);
 void EEGetEnemiesAround(EEComplexUnit* inUnit, std::vector<EEUnit*>& outAttackers);
+// Computer player escape order, shared by both editions.
+void EESortEscapeAttackers(EEComplexUnit* inUnit, std::vector<EEUnit*>& ioAttackers);
 long EETurnDirection(long inDirection, long inSteps, bool inClockwise);  // 0x24da82 (the definition and names.txt are (long, long, bool))
 void EEGetNextTile(const EETileCoordinate& inTile, EETileCoordinate& outTile, long inDirection, long inDistance);  // 0x248ecc: the tile inDistance steps from inTile in inDirection (also in ee/EEE3DStorm.h)
 void EEMoveInDirection(const GE2DPoint& inFrom, GE2DPoint& outTo, long inDirection, long inDistance);
