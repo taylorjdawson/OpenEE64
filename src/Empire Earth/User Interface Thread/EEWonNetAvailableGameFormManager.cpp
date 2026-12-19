@@ -8,6 +8,7 @@
 #include <stdio.h>
 #include <algorithm>
 #include <vector>
+#include "ee/EEModOverride.h"
 #include "lle/LowLevelEngine.h"
 #include "lle/GEColor.h"
 #include "lle/GESurface.h"
@@ -213,6 +214,13 @@ bool EEPointUnitOrTileXY(const GE2DPoint& inPoint, EETile*& outTile, long& outX,
     return false;
 }
 
+// Height of the fallback tile centre when the visible terrain pick missed.
+EE_OVERRIDABLE(presentation)
+double EECursorGroundZ(const GETerrainMesh* inMesh, float inX, float inY)
+{
+    return inMesh->GetMeshZ(inX, inY);
+}
+
 // NEAR: the original stores the tile centre's y to a frame float (inPoint's dead slot) and reloads it for
 // GetMeshZ (fstp/fld); ours keeps it on the FP stack (fst)
 // FUNCTION: EXE 0x67a77a
@@ -228,7 +236,7 @@ bool EEPointUnitOrTile(const GE2DPoint& inPoint, EETile*& outTile, GE3DPoint& ou
     outTile = ::gWorld.mMap->GetTileAt(inPoint, theX, theY);
     outPoint.SetX(theX + 0.5f);
     outPoint.SetY(theY + 0.5f);
-    outPoint.SetZ(::gWorld.mMap->GetHeight(outPoint));
+    outPoint.SetZ(EECursorGroundZ(&::gWorld.mMap->mTerrainMesh, outPoint.GetX(), outPoint.GetY()));
     return false;
 }
 

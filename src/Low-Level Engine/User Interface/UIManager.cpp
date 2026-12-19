@@ -730,6 +730,7 @@ long UIManager::OpenIMECompositionString()
 
 // FUNCTION: LLE 0x1007acd4
 // Closes the top form, re-shows the forms it covered, redraws its area and activates the form below; returns OK
+EE_OVERRIDABLE(presentation)
 long UIManager::Pop()
 {
     this->mCriticalSection->Enter();
@@ -754,6 +755,7 @@ long UIManager::Pop()
 
 // FUNCTION: LLE 0x1007adbe
 // Pops forms until the given one is on top, when it is on the stack; returns the first failure
+EE_OVERRIDABLE(presentation)
 long UIManager::PopTo(UIForm* inForm)
 {
     long theResult = kErrorOK;
@@ -772,6 +774,7 @@ long UIManager::PopTo(UIForm* inForm)
 
 // FUNCTION: LLE 0x1007ae53
 // Opens a form on top of the stack (unless already stacked), deactivating the old top; returns OK
+EE_OVERRIDABLE(presentation)
 long UIManager::Push(UIForm* inForm)
 {
     bool theFound = false;
@@ -917,6 +920,7 @@ void UIManager::SetSoundInstance(SESMInstanceNode* inInstance)
 
 // FUNCTION: LLE 0x1007b36e
 // Replaces the top form with another (unless already stacked), re-showing what the old one covered; returns OK
+EE_OVERRIDABLE(presentation)
 long UIManager::SwapForm(UIForm* inForm)
 {
     bool theFound = false;

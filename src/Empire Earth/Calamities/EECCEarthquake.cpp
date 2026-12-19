@@ -259,6 +259,13 @@ void EECCEarthquake::UpdateQuakeSound(EECalamity* inCalamity)
     this->UpdateSound(inCalamity, this->mSound, theVolume, 1.0f, true);
 }
 
+// Only the local camera move. The random draw, player flag and calamity state stay with ShakeCamera.
+EE_OVERRIDABLE(presentation)
+void EEApplyQuakeCamera(EECameraControl* inCamera, const GE3DPoint& inOrigin, const GE3DPoint& inTarget)
+{
+    inCamera->SetLocation(inTarget, true, true);
+}
+
 // FUNCTION: EXE 0x4b0956
 // Every shake interval, shakes the local player's camera in a random direction by an amount scaled by
 // the epicenter factor (once per player until the flag is cleared)
@@ -276,9 +283,10 @@ void EECCEarthquake::ShakeCamera(EECalamity* inCalamity, float inElapsedTime)
                 thePlayer->mEarthquakeShaken = true;
                 float theAmplitude = (this->mShake * inElapsedTime) * inCalamity->GetEpicenterFactor();
                 ::gWorld.mCameraControl.GetLocation(::gWorld.mCameraControl.mFraction, theLocation);
+                const GE3DPoint theOrigin = theLocation;
                 theLocation.mX += UMCos(theAngle) * theAmplitude;
                 theLocation.SetY(theLocation.GetY() + UMCos(1.5707964f - theAngle) * theAmplitude);
-                ::gWorld.mCameraControl.SetLocation(theLocation, true, true);
+                EEApplyQuakeCamera(&::gWorld.mCameraControl, theOrigin, theLocation);
                 inCalamity->mShakeLocation = theLocation;
             }
         }

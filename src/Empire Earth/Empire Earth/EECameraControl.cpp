@@ -473,6 +473,13 @@ void EECameraControl::GetLocation(float inStep, GE3DPoint& outLocation)
     outLocation.SetZ((this->mEndFocus.GetZ() - this->mStartFocus.GetZ()) * inStep + this->mStartFocus.GetZ());
 }
 
+// Only the scroll and go-to targets. The eye floor and other mesh users keep the exact terrain.
+EE_OVERRIDABLE(presentation)
+double EECameraGroundZ(const GETerrainMesh* inMesh, float inX, float inY)
+{
+    return inMesh->GetMeshZ(inX, inY);
+}
+
 // FUNCTION: EXE 0x52816e
 // Returns a scroll line's end clipped to the map edges, at terrain height when the camera is close or the point is
 // below ground, else at the minimum height
@@ -491,7 +498,7 @@ void EECameraControl::GetGroundPoint(const GE3DLine& inLine, GE3DPoint& outPoint
     if (theStart.GetX() * theStart.GetX() + theStart.GetY() * theStart.GetY() + theStart.GetZ() * theStart.GetZ() <=
             theLift * theLift || outPoint.GetZ() < 0.0f) {
         if (theMesh.GetIsValidPoint(UMFloorUnsigned(outPoint.GetX()), UMFloorUnsigned(outPoint.GetY()))) {
-            outPoint.SetZ(theMesh.GetMeshZ(outPoint.GetX(), outPoint.GetY()) + theMinimum);
+            outPoint.SetZ(EECameraGroundZ(&theMesh, outPoint.GetX(), outPoint.GetY()) + theMinimum);
             return;
         }
     }
@@ -1100,7 +1107,7 @@ void EECameraControl::SetLocation(const GE3DPoint& inLocation, bool inIsImmediat
     unsigned long theY = UMFloorUnsigned(theLocation.GetY());
     if (!gOrthographicView && inFollowTerrain) {
         if (theMesh.GetIsValidTile(theX, theY)) {
-            theLocation.SetZ(theMesh.GetMeshZ(theLocation.GetX(), theLocation.GetY()) + theMinimum);
+            theLocation.SetZ(EECameraGroundZ(&theMesh, theLocation.GetX(), theLocation.GetY()) + theMinimum);
             if (theLocation.GetZ() < 0.0f && !gFreeCamera)
                 theLocation.SetZ(theMinimum);
 
