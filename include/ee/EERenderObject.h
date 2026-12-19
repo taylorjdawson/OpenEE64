@@ -16,6 +16,22 @@ class GETransformation;
 class EEUnit;
 class EETile;
 class EEDoppelganger;
+class EEMap;
+class EEPlayer;
+
+#ifdef EE_EERENDERLISTS_H
+// Presentation-only borrow for WalkVisibleTiles. The caller holds the picker
+// lock, owns both sets and consumes the updated frame and count after the walk.
+struct EEVisibleWalk {
+    EEMap* mMap;
+    EEPlayer* mPlayer;
+    EERenderFrameInfo& mInfo;
+    float& mCount;
+    std::set<EEUnit*>& mUnits;
+    std::set<EEDoppelganger*>& mDoppelgangers;
+    unsigned long mSwayClock;
+};
+#endif
 
 // free functions of the render units (cdecl; provisional names; types inferred)
 void SetWhiteLighting();                    // 0x10f7c8: ambient colour 1, 1, 1 and intensity (the effects' Virtual18)
@@ -63,6 +79,7 @@ public:
     bool IsUnitDrawn(EEUnit* inUnit, EETile* inTile, std::set<EEUnit*>& ioDrawn, bool inViewTest = true);
     void DrawGroundCircle(const GETransformation& inLocation, float inRadius, long inMode);  // 0x10bba4: a ground circle (Art of Conquest's; in both games for the role shows_range_circle)
 #ifdef EE_EERENDERLISTS_H
+    void WalkVisibleTiles(EEVisibleWalk& ioWalk);
     void FillObject(EEUnit* inUnit, EERenderShadow* outObject, EERenderShadowMap& ioMap, EERenderFrameInfo& ioInfo);
     void FillDoppelgangerObject(EEDoppelganger* inDoppelganger, EERenderShadow* outObject, unsigned long& ioCount,
                   EERenderShadowMap& ioMap, unsigned long inMaximum, long inX, long inY, EERenderFrameInfo& ioInfo);
