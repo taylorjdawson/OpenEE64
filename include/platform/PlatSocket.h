@@ -109,6 +109,10 @@ static inline uint32_t PlatHostToNet32(uint32_t inValue)
 #define PlatNetToHost16 PlatHostToNet16
 #define PlatNetToHost32 PlatHostToNet32
 
+#ifdef __APPLE__
+// True only with a valid EE_TEST_UI directory, EE_TEST_MP_ROLE and EE_TEST_MP_PORT.
+int PlatSocketTestLoopback(void);
+#endif
 // Starts / ends the socket system (Win32: WSAStartup 2.0 / WSACleanup; a no-op elsewhere) -> nonzero on success
 int PlatSocketStartup(void);
 int PlatSocketCleanup(void);
@@ -195,6 +199,10 @@ uint32_t PlatSocketGetAdapters(PlatNetAdapter* outAdapters, uint32_t inMax);
 // with, for the same purpose.)
 static inline uint32_t PlatSocketGetRoutedAddress(void)
 {
+#ifdef __APPLE__
+    if (PlatSocketTestLoopback())
+        return PlatHostToNet32(0x7f000001u);
+#endif
     PlatSockAddrIn theRemote, theLocal;
     PlatSocket theSocket = PlatSocketOpen(PLAT_SOCKET_DGRAM);
     uint32_t theAddress = 0;

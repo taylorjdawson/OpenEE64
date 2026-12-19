@@ -426,7 +426,12 @@ extern "C" long NPIMConnect(const UString& inName, const UString& inHost, const 
                 theLocal.mFamily = PLAT_AF_INET;
                 gSocketLock->Enter();
                 // DEVIATION: a socket the hole punching exchange bound already (NEHolePunch.h) is not bound again
-                if (sHolePunchBound || PlatSocketBind(theSocket, &theLocal)) {
+                // Test streams already got their private source port before connect.
+                if (sHolePunchBound ||
+#ifdef __APPLE__
+                    (inType == 1 && PlatSocketTestLoopback()) ||
+#endif
+                    PlatSocketBind(theSocket, &theLocal)) {
                     PlatSocketSelectEvent(theSocket, inEvent->mHandle, PLAT_SOCKET_EVENT_READ);
                     TCPConnection* theConnection = new TCPConnection;
                     theConnection->mState = inType;
@@ -530,7 +535,11 @@ static long ResolveAddress(const UString& inName, const UString& inHost, const U
                 // DEVIATION: with hole punching on (NEHolePunch.h) the rendezvous server gives the host's port (one
                 // its router was opened on) in place of the fixed game port
                 unsigned short thePunchedPort;
-                if (inType != 1 && NEHolePunch::JoinPort(theSocket, thePunchedPort, sHolePunchBound))
+                if (inType != 1 &&
+#ifdef __APPLE__
+                    !PlatSocketTestLoopback() &&
+#endif
+                    NEHolePunch::JoinPort(theSocket, thePunchedPort, sHolePunchBound))
                     outAddress->mPort = PlatHostToNet16(thePunchedPort);
                 theResult = kNPIMOK;
             } else {
@@ -879,7 +888,11 @@ static long CreateSocket(long inType, PlatSocket* outSocket, unsigned long* ioPo
             theAddress.mFamily = PLAT_AF_INET;
             // DEVIATION: with hole punching on (NEHolePunch.h; off unless the lobby's settings ask for it) a hosted
             // game's datagram socket is bound by the exchange with the rendezvous server
-            if ((inType != 1 && theAddress.mPort != 0 && NEHolePunch::HostBind(theSocket)) ||
+            if ((inType != 1 && theAddress.mPort != 0 &&
+#ifdef __APPLE__
+                 !PlatSocketTestLoopback() &&
+#endif
+                 NEHolePunch::HostBind(theSocket)) ||
                 PlatSocketBind(theSocket, &theAddress)) {
                 if (PlatSocketGetName(theSocket, &theAddress)) {
                     *ioPort = theAddress.mPort;
