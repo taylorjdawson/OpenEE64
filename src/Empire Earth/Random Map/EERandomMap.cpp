@@ -878,6 +878,8 @@ long EERMFindGenerator(const UWideString& inName, unsigned long& outIndex)
 // game's, as the game's data search path takes a mod's file ahead of its own: a script a mod has stands for the game's
 // of that name (ReadScript reads the mod's); a cosmetic mod's are not (ee/EEModDataFiles.h); nothing changes with no
 // mod
+// DEVIATION: a simulation mod can append its own map type after the game sorts the script-backed types.
+EE_OVERRIDABLE(simulation)
 long EERandomMap::Initialize(const FSFileSpec& inDirectory)
 {
     std::vector<UString> theValidPlugIns;
