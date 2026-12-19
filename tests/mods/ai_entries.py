@@ -63,6 +63,29 @@ NEW_GLOBALS = {
 
 # The two pre-existing PlaceUnit and DeleteUnit entries remain part of the
 # old ordered control. Only new marks may contribute slots here.
+PASS_UI = {
+    'EEDrawChatName', 'EEE2DParticle::DrawPass6', 'EEE3DDisease::DrawPass5', 'EEE3DHurricane::DrawPass6',
+    'EEE3DParticle::DrawPass6', 'EEE3DRain::DrawPass6', 'EEE3DSnow::DrawPass6', 'EEE3DVirus::DrawPass5',
+    'EEE3DWaterSplash::DrawPass6', 'EEModGetText', 'EERenderObject::PickFrameUnit',
+    'EERenderObject::PickFrameUnits', 'EERenderObject::PrepareFrameTerrain', 'EESaveDonePop',
+    'EEUIManager::DisplayMessage', 'GEModel::PrepareTransforms',
+}
+PASS_SIM = {
+    'EECanHeal', 'EEComplexUnit::IsPassableBy', 'EEFindMissileLocation', 'EEFindShotLocation',
+    'EEGroupMarkerLimitReached', 'EEMStartLoading::Execute', 'EEPhysics::RunSimulationTick',
+    'EEPlayer::IsAlliedWith', 'EESeedGameRandom', 'EEUCGate::AreEnemiesNear', 'EEUCGate::IsPasserNear',
+    'EEUGHealUnit::Work', 'EEWorld::AddTeam', 'EEWorld::CheckGameOver', 'EEWorld::RebuildTeams',
+    'EEWorld::SetDiplomaticStance', 'NEWaitForSendTick', 'RTSWaitForTimerTick',
+}
+PASS_AI = {
+    'EECPUnitManager::BalanceProduction',
+}
+PASS_GLOBALS = {
+    'EEDrawChatName', 'EEFindMissileLocation', 'EEFindShotLocation', 'EEGroupMarkerLimitReached',
+    'EEPhysics::RunSimulationTick', 'EERenderObject::PickFrameUnit', 'EERenderObject::PickFrameUnits',
+    'EERenderObject::PrepareFrameTerrain', 'EESaveDonePop', 'EESeedGameRandom', 'NEWaitForSendTick',
+    'RTSWaitForTimerTick',
+}
 CONTROL_UI = {
     'EEReleaseSceneEffects',
     'EEAllowCameraRotation', 'EEApplyQuakeCamera', 'EECameraEyeHeight', 'EECameraGroundZ',
@@ -120,14 +143,21 @@ def check():
         assert subprocess.check_output(['lipo', '-archs', binary], text=True).strip() == 'arm64'
     marks = json.loads((GAME / 'overridable.json').read_text())
     assert sha256((GAME / 'overridable.json').read_bytes()).hexdigest() == (
-        '80c6b9aa6c3c14ef5d249fae409e6f4665f88b135aec7fcddbc15d3cf16ae7b1')
+        '94f3d0da7f2ef3fe2b9980fcbfd2bbb5eb7074a58d981b5bf19be29fd24ba8a9')
     override_texts.use_itanium()
     names = {m['name']: override_texts.demangled(m['name']) for m in marks}
-    controls = [m for m in marks if names[m['name']] in CONTROL_UI | CONTROL_SIM]
-    assert len(controls) == 56 and len(marks) == 624
+    passes = [m for m in marks if names[m['name']] in PASS_UI | PASS_SIM | PASS_AI]
+    assert len(passes) == 35 and len(marks) == 659
+    for kind, expected in [('presentation', PASS_UI), ('simulation', PASS_SIM), ('ai', PASS_AI)]:
+        assert {names[m['name']] for m in passes if m['kind'] == kind} == expected
+    previous_controls = [m for m in marks if m not in passes]
+    assert sha256((json.dumps(previous_controls, indent=1) + '\n').encode()).hexdigest() == (
+        '80c6b9aa6c3c14ef5d249fae409e6f4665f88b135aec7fcddbc15d3cf16ae7b1')
+    controls = [m for m in previous_controls if names[m['name']] in CONTROL_UI | CONTROL_SIM]
+    assert len(controls) == 56 and len(previous_controls) == 624
     for kind, expected in [('presentation', CONTROL_UI), ('simulation', CONTROL_SIM)]:
         assert {names[m['name']] for m in controls if m['kind'] == kind} == expected
-    before = [m for m in marks if m not in controls]
+    before = [m for m in previous_controls if m not in controls]
     assert sha256((json.dumps(before, indent=1) + '\n').encode()).hexdigest() == (
         'de42c7c66e288f3c7edd064a1a22b0731651a03884f95c9dfd6b63469ddf6b92')
     events = [m for m in before if names[m['name']] in PRESENTATION | SIMULATION]
@@ -147,6 +177,11 @@ def check():
     assert sha256((json.dumps(baseline, indent=1) + '\n').encode()).hexdigest() == (
         'b83ae01c45b67e4cd1994e67cf86f6db2e1637680eafe6336ab657c813e749b8')
     exports = symbols(HOST, '-gUj')
+    assert digest(exports) == 'a87ec3e7136241f2ed30340d75d4fb5093f9b6c711c074d406f070f648ed2806'
+    new_names = {'_' + e['name'] for e in passes if names[e['name']] in PASS_GLOBALS}
+    pass_exports = new_names | {'_' + e['name'] + suffix for e in passes for suffix in ('$base', '$slot')}
+    assert {'_' + e['name'] for e in passes} | pass_exports <= exports
+    exports -= pass_exports
     assert digest(exports) == '965eb3d3b16d847c6c36f467343e46df61cd0d9f0925c3166690fd2abbe6ad70'
     new_methods = {'EEClient::ProcessLocalUserInput', 'EEServer::ProcessLocalUserInput',
                    'EERenderObject::FillGhostRecord', 'EERenderObject::PrepareRecordPools'}
@@ -190,8 +225,12 @@ def check():
     chains = {n for n in aoc if n.endswith('$next')}
     assert len(chains) == 410
     assert digest(chains) == '19a0495a9982f9fd6c1bece8d71a3bc3ff636b520ef5cfc15813bdb92b70fba0'
-    assert not aoc & (changes | symbols_added | new | added | pane | {survivor})
+    assert not aoc & (pass_exports | changes | symbols_added | new | added | pane | {survivor})
     imports = symbols(AOC, '-uj')
+    # AoC must continue using the host tick with both notifications.
+    assert '__ZN9EEPhysics4TickEv' not in aoc
+    assert not aoc & {'_' + e['name'] for e in passes}
+    assert imports & pass_exports == {'_' + e['name'] for e in passes if names[e['name']] == 'EEFindShotLocation'}
     expected_calls = {'EEComputerSlotColor', 'EECanShowCommands', 'EEPlaceWallLink'}
     assert imports & changes == {'_' + e['name'] for e in controls if names[e['name']] in expected_calls}
     assert imports & added == {'_' + CREDIT, '_' + TAGS}, imports & added
@@ -199,7 +238,7 @@ def check():
     table = (GAME / 'EEModOverridables.c').read_text()
     expected_entries = [dict(name=name, kind=kind, signature=signature, unit='Empire Earth/' + source)
                         for name, (kind, signature, source) in (ADDED | EXTENSIONS).items()]
-    for mark in expected_entries + events + controls:
+    for mark in expected_entries + events + controls + passes:
         name, kind, unit = mark['name'], mark['kind'], mark['unit']
         assert marks.count(mark) == 1, name
         slot = marks.index(mark)
@@ -210,7 +249,7 @@ def check():
         assert f'@"{name}$slot" = dso_local global ptr @"{name}$base"' in ir, name
         entry = ir.split('; the marked function ' + name + ':', 1)[1].split('\n}', 1)[0]
         assert f'load ptr, ptr @"{name}$slot"' in entry and 'musttail call' in entry, name
-        if name in NEW_GLOBALS or name in (VISIBILITY, EXIT, SORT):
+        if names[name] in PASS_GLOBALS or name in NEW_GLOBALS or name in (VISIBILITY, EXIT, SORT):
             expected = 5 if name == "_Z16EEGetCameraRangel" else 1
             assert len(re.findall(r'\b(?:call|invoke) .*?@' + name + r'\(', ir)) == expected, name
     for source, name in [('Units/EEUnit', CREDIT), ('Graphics Thread/EEEDamagedEffect', TAGS)]:
@@ -220,7 +259,7 @@ def check():
         ir = (AOC.parent / 'texts/Empire Earth' / (source + '.ll')).read_text()
         count = len(re.findall(r'\b(?:call|invoke) .*?@' + name + r'\(', ir))
         assert count == (2 if name == TAGS else 1), (source, count)
-    print('PASS 107 arm64 entries and caller checks, original host interface and 410 AoC chains')
+    print('PASS 142 arm64 entries and caller checks, original host interface and 410 AoC chains')
 
 
 if __name__ == '__main__':
