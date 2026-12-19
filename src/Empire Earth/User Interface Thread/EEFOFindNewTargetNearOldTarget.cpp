@@ -3307,6 +3307,14 @@ bool EEFindNewTarget(EEFOFindNewTargetScreenBase* inScreen, EEUnitGoal* inGoal, 
     return theFound;
 }
 
+// DEVIATION (Age of AI): let a computer player order the attackers by cached angles.
+// Keep the game's comparison and tie order here for a game without the mod.
+EE_OVERRIDABLE(ai)
+void EESortEscapeAttackers(EEComplexUnit* inUnit, std::vector<EEUnit*>& ioAttackers)
+{
+    USort(ioAttackers.begin(), ioAttackers.end(), EEUUAngleLess(inUnit));
+}
+
 // FUNCTION: EXE 0x646254
 // Finds a place for a computer player's unit to flee to, away from its attackers
 // A place for a computer player's unit to move off to, away from the units attacking it: the middle of the widest
@@ -3333,7 +3341,7 @@ bool EEGetEscapePoint(EEComplexUnit* inUnit, GE2DPoint& outLocation)
     EEGetEnemiesAround(inUnit, theAttackers);
     if (theAttackers.size() != 0) {
         if (theAttackers.size() > 1) {
-            USort(theAttackers.begin(), theAttackers.end(), EEUUAngleLess(inUnit));
+            EESortEscapeAttackers(inUnit, theAttackers);
             theStart = EEGetUnitAngle(inUnit, theAttackers[0]);
             theGap = EEGetUnitAngle(inUnit, theAttackers[1]) - theStart;
             theBest = 0;
