@@ -3,13 +3,13 @@
   "stage": "offline-prelink-blocked",
   "engine": {
     "repository": "taylorjdawson/OpenEE64",
-    "branch": "codex/a2-gather-credit",
-    "commit": "7ee247d53f4ea62ec5ba29399f912d00447056f4"
+    "branch": "codex/a2-ai-hooks",
+    "commit": "a15081308a142f1abcd308e1e9b656cc068763d8"
   },
   "ai": {
     "repository": "taylorjdawson/Empire-Earth-Age-of-AI",
     "branch": "codex/a2-integration",
-    "commit": "c9274230d8f0083cbbb8c4a1909433f1c8145c91",
+    "commit": "8b9f2ddfc7c91838667f65b62b6bdc2fdb490402",
     "upstream_base": "00166b3715e0dd40fb9b91caa3e5bdd9b4685e69"
   }
 }
