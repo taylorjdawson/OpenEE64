@@ -52,6 +52,15 @@
 #include "ee/EEPlayer.h"
 #include "ee/EmpireEarth.h"
 #include "ee/EEUIPGSLineGraph.h"
+#include "ee/EEModOverride.h"
+
+// DEVIATION: only the long time series in the post-game summary use this
+// presentation entry. The library and the single-point totals stay stock.
+EE_OVERRIDABLE(presentation)
+void EEAppendSummaryPoint(UGraphSeries* inSeries, const U2DPoint<long>& inPoint)
+{
+    inSeries->AddDataPoint(inPoint);
+}
 
 // FUNCTION: EXE 0x676442
 // Creates the post-game summary's line graph
@@ -84,7 +93,7 @@ void EEUIPGSLineGraph::AddGraphSeries(const std::vector<EEStatisticsPoint>& inPo
     UGraphSeries theSeries;
     for (unsigned long i = 0; i < inPoints.size(); i++) {
         U2DPoint<long> thePoint(inPoints[i].mTime, inPoints[i].mValue);
-        theSeries.AddDataPoint(thePoint);
+        EEAppendSummaryPoint(&theSeries, thePoint);
     }
     theSeries.SetColor(inColor);
     this->mGraphs[inGraph].AddSeries(theSeries);
