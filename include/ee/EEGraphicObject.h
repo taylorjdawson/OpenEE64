@@ -248,4 +248,7 @@ public:
 
 };
 
+// Damage effects borrow the list only while the graphic is loaded.
+EETagPointList* EEGetDamageTagPoints(EEGraphicObject* inObject, unsigned long inPart, long inKind);
+
 #endif

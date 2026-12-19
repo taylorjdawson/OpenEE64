@@ -687,7 +687,8 @@ EETagPointList* EEGraphicObject::GetTagPoints(unsigned long inPart, long inKind)
 {
     EETagPointList* theResult = NULL;
     std::map<long, std::map<const GEModel*, EETagPointList*>*>::iterator theKind = this->mTagPointMaps.find(inKind);
-    if (theKind != this->mTagPointMaps.end()) {
+    if (theKind != this->mTagPointMaps.end() && theKind->second != NULL &&
+        inPart < sizeof(this->mModels) / sizeof(this->mModels[0]) && this->mModels[inPart] != NULL) {
         std::map<const GEModel*, EETagPointList*>* theLists = theKind->second;
         const GEModel* theModel = this->mModels[inPart];
         std::map<const GEModel*, EETagPointList*>::iterator theList = theLists->find(theModel);
@@ -695,6 +696,14 @@ EETagPointList* EEGraphicObject::GetTagPoints(unsigned long inPart, long inKind)
             theResult = theList->second;
     }
     return theResult;
+}
+
+// DEVIATION (native mods): only damage effects use this entry. Other effects
+// and simulation callers continue to use GetTagPoints directly.
+EE_OVERRIDABLE(presentation)
+EETagPointList* EEGetDamageTagPoints(EEGraphicObject* inObject, unsigned long inPart, long inKind)
+{
+    return inObject ? inObject->GetTagPoints(inPart, inKind) : NULL;
 }
 
 // FUNCTION: EXE 0x4d85aa
@@ -1014,7 +1023,11 @@ long EEGraphicObject::UnloadMedia()
         }
         for (theKind = this->mTagPointMaps.begin(); theKind != this->mTagPointMaps.end(); theKind++) {
             std::map<const GEModel*, EETagPointList*>* theLists = theKind->second;
+            if (theLists == NULL)
+                continue;
             for (theModel = theLists->begin(); theModel != theLists->end(); theModel++) {
+                if (theModel->second == NULL)
+                    continue;
                 theModel->second->Clear();
                 delete theModel->second;
             }
