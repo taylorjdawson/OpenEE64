@@ -63,6 +63,22 @@ NEW_GLOBALS = {
 
 # The two pre-existing PlaceUnit and DeleteUnit entries remain part of the
 # old ordered control. Only new marks may contribute slots here.
+MODULE_ENTRIES = {
+    '_ZN15EEGraphicObject17AcquireMediaModelERK12EEMediaModel':
+        ('presentation', 'ptr (ptr, ptr)', 'Empire Earth/Data Pre-Loading Thread/EEGraphicObject.cpp'),
+    '_ZN15EEEffectManager6UpdateEv':
+        ('simulation', 'void (ptr)', 'Empire Earth/Graphics Thread/EEEffectManager.cpp'),
+    '_Z21EEAirplaneCrashEffectP15EEEffectManagerP6EEUnitP15EEGraphicEffect':
+        ('simulation', 'i64 (ptr, ptr, ptr)', 'Empire Earth/Physics Thread/EEPMAirplane.cpp'),
+    '_Z21EEAirplaneCrashSplashP15EEEffectManagerR9GE3DPointP15EEGraphicEffect':
+        ('simulation', 'i64 (ptr, ptr, ptr)', 'Empire Earth/Physics Thread/EEPMAirplane.cpp'),
+    '_Z23EEHelicopterCrashEffectP15EEEffectManagerP6EEUnitP15EEGraphicEffect':
+        ('simulation', 'i64 (ptr, ptr, ptr)', 'Empire Earth/Physics Thread/EEPMHelicopter.cpp'),
+    '_Z23EEHelicopterCrashSplashP15EEEffectManagerR9GE3DPointP15EEGraphicEffect':
+        ('simulation', 'i64 (ptr, ptr, ptr)', 'Empire Earth/Physics Thread/EEPMHelicopter.cpp'),
+    '_Z23EECreateUnitDeathEffectP15EEEffectManagerP6EEUnitP15EEGraphicEffect':
+        ('simulation', 'void (ptr, ptr, ptr)', 'Empire Earth/Units/EEUnit.cpp'),
+}
 PASS_UI = {
     'EEDrawChatName', 'EEE2DParticle::DrawPass6', 'EEE3DDisease::DrawPass5', 'EEE3DHurricane::DrawPass6',
     'EEE3DParticle::DrawPass6', 'EEE3DRain::DrawPass6', 'EEE3DSnow::DrawPass6', 'EEE3DVirus::DrawPass5',
@@ -145,14 +161,20 @@ def check():
         assert subprocess.check_output(['lipo', '-archs', binary], text=True).strip() == 'arm64'
     marks = json.loads((GAME / 'overridable.json').read_text())
     assert sha256((GAME / 'overridable.json').read_bytes()).hexdigest() == (
-        '2a0766567d865830c218837ca1531f5da2a35d9361de338a43d62f0c8c7fec22')
+        '610f6d362bab47befd1d906940a73b8e39a301b2a4d11a0297e34e51b02c8fe9')
     override_texts.use_itanium()
     names = {m['name']: override_texts.demangled(m['name']) for m in marks}
-    passes = [m for m in marks if names[m['name']] in PASS_UI | PASS_SIM | PASS_AI]
-    assert len(passes) == 36 and len(marks) == 660
+    module = [m for m in marks if m['name'] in MODULE_ENTRIES]
+    assert len(module) == 7 and len(marks) == 667
+    assert {m['name']: (m['kind'], m['signature'], m['unit']) for m in module} == MODULE_ENTRIES
+    prior_marks = [m for m in marks if m not in module]
+    assert sha256((json.dumps(prior_marks, indent=1) + '\n').encode()).hexdigest() == (
+        '2a0766567d865830c218837ca1531f5da2a35d9361de338a43d62f0c8c7fec22')
+    passes = [m for m in prior_marks if names[m['name']] in PASS_UI | PASS_SIM | PASS_AI]
+    assert len(passes) == 36 and len(prior_marks) == 660
     for kind, expected in [('presentation', PASS_UI), ('simulation', PASS_SIM), ('ai', PASS_AI)]:
         assert {names[m['name']] for m in passes if m['kind'] == kind} == expected
-    previous_controls = [m for m in marks if m not in passes]
+    previous_controls = [m for m in prior_marks if m not in passes]
     assert sha256((json.dumps(previous_controls, indent=1) + '\n').encode()).hexdigest() == (
         '80c6b9aa6c3c14ef5d249fae409e6f4665f88b135aec7fcddbc15d3cf16ae7b1')
     controls = [m for m in previous_controls if names[m['name']] in CONTROL_UI | CONTROL_SIM]
@@ -179,6 +201,15 @@ def check():
     assert sha256((json.dumps(baseline, indent=1) + '\n').encode()).hexdigest() == (
         'b83ae01c45b67e4cd1994e67cf86f6db2e1637680eafe6336ab657c813e749b8')
     exports = symbols(HOST, '-gUj')
+    assert digest(exports) == '1049c5a1411c3c9adaf886438844de49577a6b862bc2a48e46c3636eb0ac5fe6'
+    module_exports = {'_' + name + suffix for name in MODULE_ENTRIES for suffix in ('$base', '$slot')}
+    module_exports.update('_' + name for name in MODULE_ENTRIES if names[name] != 'EEEffectManager::Update')
+    module_exports.update({
+        '__ZN14GEModelManager12AcquireModelERK7UStringRNSt3__13mapImlNS3_4lessImEENS3_9allocatorINS3_4pairIKmlEEEEEEPFbP7GEModelPvESG_',
+        '__ZN14GEModelManager17LoadModelInternalERK7UStringRNSt3__13mapImlNS3_4lessImEENS3_9allocatorINS3_4pairIKmlEEEEEEbPFbP7GEModelPvESG_',
+    })
+    assert module_exports <= exports and {'_' + name for name in MODULE_ENTRIES} <= exports
+    exports -= module_exports
     assert digest(exports) == 'e3405076bdba787d7cfb2ccc26ed0a18b723f55ff5e29e1f33fd67a4eeeeaff4'
     display = '__Z31EEFindDisplayedGameOptionChoice18EEGameOptionChoicelRm'
     for lobby in ('UI_Events__EEUIELobbyEvents', 'WONAPI__WONLobby__GameCode__EmpireEarth__EELobbyMisc'):
@@ -234,6 +265,11 @@ def check():
     assert digest(chains) == '19a0495a9982f9fd6c1bece8d71a3bc3ff636b520ef5cfc15813bdb92b70fba0'
     assert not aoc & (pass_exports | changes | symbols_added | new | added | pane | {survivor})
     imports = symbols(AOC, '-uj')
+    assert not aoc & (module_exports | {'_' + n for n in MODULE_ENTRIES})
+    assert imports & module_exports == {
+        '_' + name for name in MODULE_ENTRIES if names[name] in {'EEAirplaneCrashEffect', 'EEAirplaneCrashSplash'}}
+    tick = (GAME / 'obj/Empire_Earth__Physics_Thread__EEPhysics.cpp.o')
+    assert '__ZN15EEEffectManager6UpdateEv' in symbols(tick, '-uj')
     # AoC must continue using the host tick with both notifications.
     assert '__ZN9EEPhysics4TickEv' not in aoc
     assert not aoc & {'_' + e['name'] for e in passes}
@@ -245,7 +281,7 @@ def check():
     table = (GAME / 'EEModOverridables.c').read_text()
     expected_entries = [dict(name=name, kind=kind, signature=signature, unit='Empire Earth/' + source)
                         for name, (kind, signature, source) in (ADDED | EXTENSIONS).items()]
-    for mark in expected_entries + events + controls + passes:
+    for mark in expected_entries + events + controls + passes + module:
         name, kind, unit = mark['name'], mark['kind'], mark['unit']
         assert marks.count(mark) == 1, name
         slot = marks.index(mark)
@@ -256,6 +292,9 @@ def check():
         assert f'@"{name}$slot" = dso_local global ptr @"{name}$base"' in ir, name
         entry = ir.split('; the marked function ' + name + ':', 1)[1].split('\n}', 1)[0]
         assert f'load ptr, ptr @"{name}$slot"' in entry and 'musttail call' in entry, name
+        if name in MODULE_ENTRIES and names[name] != 'EEEffectManager::Update':
+            expected = 4 if names[name] == 'EEGraphicObject::AcquireMediaModel' else 1
+            assert len(re.findall(r'\b(?:call|invoke) .*?@' + name + r'\(', ir)) == expected, name
         if names[name] in PASS_GLOBALS or name in NEW_GLOBALS or name in (VISIBILITY, EXIT, SORT):
             expected = 5 if name == "_Z16EEGetCameraRangel" else 1
             assert len(re.findall(r'\b(?:call|invoke) .*?@' + name + r'\(', ir)) == expected, name
@@ -266,7 +305,7 @@ def check():
         ir = (AOC.parent / 'texts/Empire Earth' / (source + '.ll')).read_text()
         count = len(re.findall(r'\b(?:call|invoke) .*?@' + name + r'\(', ir))
         assert count == (2 if name == TAGS else 1), (source, count)
-    print('PASS 143 arm64 entries and caller checks, original host interface and 410 AoC chains')
+    print('PASS 150 arm64 entries and caller checks, original host interface and 410 AoC chains')
 
 
 if __name__ == '__main__':
