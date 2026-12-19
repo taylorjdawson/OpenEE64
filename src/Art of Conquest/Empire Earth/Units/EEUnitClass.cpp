@@ -884,7 +884,7 @@ void EEUnitClass::FireShot(EEComplexUnit* inUnit)
     if (inUnit->mStats->mCanFireOverWalls && inUnit->mIsFiringHigh)
         inUnit->StartReloadTimer(UMFloatToLong(inUnit->mReloadTimer * 1.5f));
     EEUnit* theTarget;
-    EEFindDropLocation(inUnit, &theTarget, &thePoint, NULL);
+    EEFindShotLocation(inUnit, &theTarget, &thePoint, NULL);
     if (this->mProjectileClass == NULL) {
         if (inUnit->mStats->mRange > 1.0f && theTarget != NULL && !inUnit->mStats->mCanFireOverWalls &&
             EEIsLineToUnitBlocked(inUnit, theTarget, &theBlocker, &theBlockX, &theBlockY)) {

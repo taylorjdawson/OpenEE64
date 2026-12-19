@@ -1748,6 +1748,7 @@ bool EEComplexUnit::CanDelete()
 // FUNCTION: EXE 0x5f9e81
 // Returns whether a unit may pass through this gate (closed and locked rules, Trojan horse) or tile blocker
 // DEVIATION (AoC as a mod): Art of Conquest's text, in both games (Empire Earth.exe 0x5ec317)
+EE_OVERRIDABLE(simulation)
 bool EEComplexUnit::IsPassableBy(EEComplexUnit* inUnit)
 {
     if (this->GetUnitClass()->mCategory == kUnitCategoryGate && this->mHitPoints > 0) {

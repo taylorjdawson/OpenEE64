@@ -3591,6 +3591,7 @@ void EEGetSquareBlockRing(long inCorners, long inX, long inY, long inSize, std::
 
 // FUNCTION: EXE 0x646bf2
 // Tells whether a unit can heal a target (wounded enough, not an enemy, in its heal set)
+EE_OVERRIDABLE(simulation)
 bool EECanHeal(EEUnit* inUnit, EEComplexUnit* inTarget)
 {
     long theHitPoints = inTarget->mHitPoints;

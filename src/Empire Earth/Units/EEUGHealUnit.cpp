@@ -13,6 +13,7 @@
 #include "lle/GE3DPlane.h"
 #include "lle/GETerrainMesh.h"
 
+#include "ee/EEModOverride.h"
 #include "ee/EEPhysics.h"
 #include "ee/EEPlayer.h"
 #include "ee/EEUnit.h"
@@ -248,6 +249,7 @@ bool EEUGHealUnit::EvaluateCondition(EEComplexUnit* inUnit, unsigned long inEven
 // FUNCTION: EXE 0x625789
 // While healing a living, non-enemy target (not in cinematics), adds the healer's healing points each full second, up
 // to the target's maximum hit points
+EE_OVERRIDABLE(simulation)
 void EEUGHealUnit::Work(EEComplexUnit* inUnit)
 {
     unsigned long theElapsed = gPhysics->mTickTimeMs;

@@ -1029,6 +1029,13 @@ void EEUnitClass::ApplyHit(EEComplexUnit* inUnit, EEUnit* inTarget)
 }
 #endif   // EE_AOC
 
+// Only a weapon fired here takes the shot policy. Other drops still use the shared calculation.
+EE_OVERRIDABLE(simulation)
+void EEFindShotLocation(EEComplexUnit* inUnit, EEUnit** outTarget, GE3DPoint* outPoint, EEUnit* inTarget)
+{
+    EEFindDropLocation(inUnit, outTarget, outPoint, inTarget);
+}
+
 #ifndef EE_AOC   // Art of Conquest: Empire Earth/Units/EEUnitClass.cpp
 // FUNCTION: EE 0x61e11c
 // Fires one shot of inUnit's attack (a direct hit or a projectile), then plays the muzzle effects, uses up ammunition
@@ -1055,7 +1062,7 @@ void EEUnitClass::FireShot(EEComplexUnit* inUnit)
     if (inUnit->mStats->mCanFireOverWalls && inUnit->mIsFiringHigh)
         inUnit->StartReloadTimer(UMFloatToLong(inUnit->mReloadTimer * 1.5f));
     EEUnit* theTarget;
-    EEFindDropLocation(inUnit, &theTarget, &thePoint, NULL);
+    EEFindShotLocation(inUnit, &theTarget, &thePoint, NULL);
     if (this->mProjectileClass == NULL) {
         if (inUnit->mStats->mRange > 1.0f && theTarget != NULL && !inUnit->mStats->mCanFireOverWalls &&
             EEIsLineToUnitBlocked(inUnit, theTarget, &theBlocker, &theBlockX, &theBlockY)) {

@@ -1028,6 +1028,7 @@ unsigned long EEMap::GetTileCount()
 // FUNCTION: EXE 0x51c10d
 // Returns whether the other player is this player or neither of the two is at war with the other
 // (out of line after its first user here)
+EE_OVERRIDABLE(simulation)
 bool EEPlayer::IsAlliedWith(EEPlayer* inPlayer)
 {
     return inPlayer == this || this->mEnemies[inPlayer->mPlayerID] == 0 && inPlayer->mEnemies[this->mPlayerID] == 0;
