@@ -95,6 +95,21 @@
 #include "ee/EEUIEPostGameSummaryEvents.h"
 #include "ee/EEStartingResources.h"
 #include "ee/EEStringIDs.h"
+#include "ee/EEModOverride.h"
+
+// DEVIATION: expose the two summary operations without changing UGraph
+// calls elsewhere or passing vector storage across the module boundary.
+EE_OVERRIDABLE(presentation)
+void EEPruneSummary(UGraph* inGraph)
+{
+    inGraph->PruneGraph();
+}
+
+EE_OVERRIDABLE(presentation)
+void EECombineSummary(UGraph* inGraph, const UGraph* inOther, UGraph* outGraph)
+{
+    inGraph->CombineGraph(*inOther, *outGraph);
+}
 static unsigned long sGraphIndex;           // 0x563138 (NextGraph cycles the shown graph 0x0d, 0x0e, 0x17)
 static std::vector<long> sControls;         // 0x563128 the controls the summary added (Close deletes them)
 static std::vector<long> sGroups;           // 0x563118 their entity groups
@@ -1019,7 +1034,7 @@ static void BuildGraphs(UIForm* inForm)
             gResource->GetString(IDS_GAME_TIME_MINUTES_SECONDS, theLabel);
             theGraph.SetYLabel(theName);
             theGraph.SetXLabel(theLabel);
-            theGraph.PruneGraph();
+            EEPruneSummary(&theGraph);
             theLineGraph->SetGraphAt(theGraph, j);
         }
         theGathered += theTributeReceived;
@@ -1055,7 +1070,7 @@ static void BuildGraphs(UIForm* inForm)
     theGraph.ClearAllSeries();
     theFirst = theLineGraph->GetGraphAt(0x0d);
     theSecond = theLineGraph->GetGraphAt(0x0e);
-    theSecond.CombineGraph(theFirst, theGraph);
+    EECombineSummary(&theSecond, &theFirst, &theGraph);
     theCombined = theGraph;
     theCombined.ClearAllSeries();
     for (i = 1; i < gWorld.mStatistics.GetRecords().size(); i++) {
