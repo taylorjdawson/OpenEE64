@@ -10,14 +10,14 @@ for adapters and mod code. This engine fork owns the tested pair.
 **Classic AI 1.0.7 with optional local diagnostics.** Read the
 [build and test record](BUILD_107.md) before starting a run. Use one game
 per Mac and the same private package on both peers. Keep Stability 1.0.6
-and personal profiles intact. Paired LAN, long sessions and Age of AI
-remain unverified.
+and personal profiles intact. Paired LAN, long sessions and live Age of AI
+play remain unverified.
 
 | Task | Evidence | Next step |
 |---|---|---|
 | [A0 · #1](https://github.com/taylorjdawson/OpenEE64/issues/1) | [Source and tests](https://github.com/taylorjdawson/OpenEE64/tree/dbd81c9d4a9afb902ca04d455d0a88c069905a62) recovered. [Build report](A0.md) | Keep this classic baseline separate. Late-game takeoff and visual shoreline checks remain open. |
 | [A1 · #5](https://github.com/taylorjdawson/OpenEE64/issues/5) | [Combined source](https://github.com/taylorjdawson/OpenEE64/tree/d7593628fe92b0d88f5abd11466957158845258e) and [test record](BUILD_107.md) | Verify a new two-Mac match and a coordinated save and reload. |
-| [A2 · #7](https://github.com/taylorjdawson/OpenEE64/issues/7) | [Simulation, frame passes, chat and scenario tests](PAIRING.md#results-and-next-work) checked offline. Strict check blocks linking. | Pick a [work area](https://github.com/taylorjdawson/Empire-Earth-Age-of-AI/blob/f632aa9f19c7a2f901a4367d1c620ca1bc550a88/docs/handoffs/a2-integration.md#next-split). Report the remaining calls after each change. |
+| [A2 · #7](https://github.com/taylorjdawson/OpenEE64/issues/7) | [Signed local build](PAIRING.md#results-and-next-work) | [Verify live activation and both computer players](https://github.com/taylorjdawson/Empire-Earth-Age-of-AI/blob/af162393eb36766e0ec2ae085030d4cb197f8a21/docs/handoffs/a2-module-layout.md). |
 | A3 · AoC behavior | Waiting on A1 and A2 | Verify module order, economy, transport, attacks and recovery after reload. |
 | [A4 · #3](https://github.com/taylorjdawson/OpenEE64/issues/3) | [Two-Mac protocol](https://github.com/taylorjdawson/OpenEE64/blob/6f5103f1f16a71d5d50e34fd45cd3ec7e93c9490/docs/age-of-ai/MULTIPLAYER.md) and [fixed trial](https://github.com/taylorjdawson/OpenEE64/blob/6bfde00df17f8ea7fa4ad3d1081b18a125909f4f/docs/age-of-ai/SYNC_OBSERVERS.md) | Independently pin content, settings, override order and builds before the PT 0–15 trial. Observer code is separate from 1.0.7. |
 | [Diagnostics · #4](https://github.com/taylorjdawson/OpenEE64/issues/4) | [Local launcher and instructions](https://github.com/taylorjdawson/OpenEE64/blob/d7593628fe92b0d88f5abd11466957158845258e/tools/macos107/Readme.txt) | Check paired coverage, long games and frame, tick and input latency with recording on and off. Keep uploads disabled. |
@@ -36,15 +36,14 @@ slot through #5 before launching a test.
 - **A0 and A1.** The Stability rebuild matched the previous package over
   408 common ticks on both maps. Opening comparisons only cover shared
   ticks. See [1.0.7](BUILD_107.md) for the separate candidate.
-- **A2.** [Engine 57d8967f](https://github.com/taylorjdawson/OpenEE64/tree/57d8967fef4beaa6eda3d2cd6f734d85df90902e) and
-  [AI f632aa9f](https://github.com/taylorjdawson/Empire-Earth-Age-of-AI/tree/f632aa9f19c7a2f901a4367d1c620ca1bc550a88)
-  matched 279 overrides with zero ABI conflicts. The host has 660
-  marks and the original 410 AoC chains. Thirteen binding tests, 50 offline
-  fixtures and four project checks passed. The strict check still blocks
-  linking. Calls to placeholder functions fell from 180 to one distinct
-  target. Failing installers fell from 47 to seven.
-  All eight remaining targets are in graphics acquisition and wreck effects.
-  Reserve game use after linking. Use matching builds for simulation trials.
+- **A2.** [Engine 8d58aaa4](https://github.com/taylorjdawson/OpenEE64/tree/8d58aaa406f3ac4c73510f480beaa0f22520204d) and
+  [AI af162393](https://github.com/taylorjdawson/Empire-Earth-Age-of-AI/tree/af162393eb36766e0ec2ae085030d4cb197f8a21)
+  linked on arm64. All 286 AI overrides matched, with no ABI conflicts
+  or direct calls to generated placeholders or failed installers. The engine
+  retains the original 410 expansion chains. A signed local bundle passed
+  the host import and override checks. Thirteen binding tests, 55 offline
+  fixtures and four project checks passed. Live verification is pending.
+  Use one game per Mac. Reserve the game slot on #5 and use fresh copies.
   See [the original inventory](https://github.com/taylorjdawson/OpenEE64/blob/70ff4c986d87cafe8e4a491fb31d0f7fca6e89f9/docs/age-of-ai/INVENTORY.md)
   and [engine comparison](https://github.com/taylorjdawson/OpenEE64/blob/f2d4f692618623cd7fe6969ea10104463d30d8cb/docs/age-of-ai/CHAINS.md)
   for the historical controls. No A2 changes ship with 1.0.7.

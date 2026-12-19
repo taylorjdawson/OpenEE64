@@ -1,15 +1,15 @@
 {
   "target": "macos-arm64",
-  "stage": "offline-prelink-blocked",
+  "stage": "signed-bundle-live-pending",
   "engine": {
     "repository": "taylorjdawson/OpenEE64",
-    "branch": "codex/a2-engine-passes",
-    "commit": "57d8967fef4beaa6eda3d2cd6f734d85df90902e"
+    "branch": "codex/a2-engine-module",
+    "commit": "8d58aaa406f3ac4c73510f480beaa0f22520204d"
   },
   "ai": {
     "repository": "taylorjdawson/Empire-Earth-Age-of-AI",
     "branch": "codex/a2-integration",
-    "commit": "f632aa9f19c7a2f901a4367d1c620ca1bc550a88",
+    "commit": "af162393eb36766e0ec2ae085030d4cb197f8a21",
     "upstream_base": "00166b3715e0dd40fb9b91caa3e5bdd9b4685e69"
   }
 }
