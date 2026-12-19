@@ -20,7 +20,7 @@ tests. Keep existing matches on their matching builds.
 |---|---|---|---|
 | [A0 · #1](https://github.com/taylorjdawson/OpenEE64/issues/1) | Ready | — | Reconstruct 1.0.6 and publish the reviewed source and fixture revisions on the fork. Repeat the focused checks. |
 | A1 | Waiting on A0 | — | Rebuild the newer engine with AoC and classic AI. Check the minimap, save round trip and paired control. |
-| [A2 · #7](https://github.com/taylorjdawson/OpenEE64/issues/7) | Five new arm64 entries checked offline | — | Run the paired module controls and resolve remaining bindings before any game trial. |
+| [A2 · #7](https://github.com/taylorjdawson/OpenEE64/issues/7) | Copied pane bounds and arm64 exports verified offline | — | Run the paired module controls and resolve remaining bindings before any game trial. |
 | A3 | Waiting on A1–A2 | — | Prove actual AoC behavior, module ordering and continued play after reload. |
 | [A4 · #3](https://github.com/taylorjdawson/OpenEE64/issues/3) | Ready for test design | — | Define compatibility fields and state comparison now. Verify join, replay and persistence on A3. |
 | A5 | Waiting on A4 | — | Run the release matrix on one candidate and link the results before a release decision. |
@@ -31,6 +31,16 @@ shared engine changes with A1. Keep the existing
 separate and compare its findings against A1 and A4.
 
 ## Evidence at handoff
+
+- **A2 · Pane clipping at 68c81b0.** Rebuilt the host and all native AoC
+  units with the command below. Use `python3 -IB tests/mods/pane_clip.py`
+  for nested scopes, mapped quads and text bounds. The entry checks now
+  require the renderer to use the clip accessor, plus a host setter for
+  the changed UIControl layout. All 39,041 previous exports, 522 marks
+  and 410 AoC chains matched. Only two pane symbols were added. The
+  original module and new engine have different control layouts. Always
+  rebuild both together. No retail data, live UI or multiplayer test ran.
+
 
 - **A2 · Engine source 3b705ba6.** Rebuilt the reference at 7ee247d5,
   then the combined host and native AoC using

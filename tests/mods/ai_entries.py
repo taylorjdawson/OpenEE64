@@ -42,12 +42,21 @@ def check():
     exports = symbols(HOST, '-gUj')
     added = {'_' + n + suffix for n in ADDED for suffix in ('', '$base', '$slot')}
     assert added <= exports, added - exports
-    assert digest(exports - added) == '6fc96d5f8a611301bfa0499c7efaaf67a968ee3b4dc8ade2b5d119bc0610b1ed'
+    pane = {'__Z13UIGetPaneClipv', '__ZN9UIControl11SetPaneClipERK10UIPaneClip'}
+    assert pane <= exports, pane - exports
+    obj = GAME / 'obj'
+    draw, = obj.glob('*__DX7Rasterizer_Draw2D.cpp.o')
+    assert '__Z13UIGetPaneClipv' in symbols(draw, '-uj')
+    assert '__Z13UIGetPaneClipv' in symbols(obj / 'Low-Level_Engine__User_Interface__UIForm.cpp.o', '-gUj')
+    setter = '__ZN9UIControl11SetPaneClipERK10UIPaneClip'
+    assert setter in symbols(obj / 'Low-Level_Engine__User_Interface__UIControl.cpp.o', '-gUj')
+    assert digest(exports - pane) == '60ac85da1a5c593132da20300fe58a25b2312c7287be14fb7e78cf222ad228d4'
+    assert digest(exports - added - pane) == '6fc96d5f8a611301bfa0499c7efaaf67a968ee3b4dc8ade2b5d119bc0610b1ed'
     aoc = symbols(AOC, '-gUj')
     chains = {n for n in aoc if n.endswith('$next')}
     assert len(chains) == 410
     assert digest(chains) == '19a0495a9982f9fd6c1bece8d71a3bc3ff636b520ef5cfc15813bdb92b70fba0'
-    assert not aoc & added
+    assert not aoc & (added | pane)
     imports = symbols(AOC, '-uj')
     assert imports & added == {'_' + CREDIT, '_' + TAGS}, imports & added
 
