@@ -57,6 +57,16 @@ separate and compare its findings against A1 and A4.
   Rebuild and repeat with `--check-target` before pairing the AI override.
   No full build, module load or game trial in this worktree.
 
+
+- A2 #7, camera and editor, based on engine `e8ed25ed` and AI
+  `7242c578`. Run `python -IB tools/override_entry.py check` and
+  `python -IB tests/mods/camera_range.py`. Both passed. The five
+  affected arm64 units compile with seven presentation entries. The
+  fixture checks camera defaults, existing mod declarations and editor
+  creation and resize order. No full build, module load, game or LAN
+  run here. Integration needs a fresh arm64 build and the AI adapters.
+
+
 - **A2 · Attack subgroups.** The shared air and ground consumers could
   still read a unit after a slot released its last reference. The paired
   host now returns a borrowed unit only if it survives area and slot

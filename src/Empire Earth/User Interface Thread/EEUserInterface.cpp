@@ -753,6 +753,14 @@ void EEUserInterface::CloseScenarioEditor()
     this->ResumeGraphics();
 }
 
+// DEVIATION (native mods): the editor's own switch, including return from test play.
+// Keep the caller's UI instance and the resize inside the existing graphics pause.
+EE_OVERRIDABLE(presentation)
+void EEResizeEditor(EEUserInterface* inUI, unsigned long inWidth, unsigned long inHeight)
+{
+    inUI->ResizeGameScreen(inWidth, inHeight, false, true);
+}
+
 // FUNCTION: EXE 0x677315
 // Enters the scenario editor (reloading ScenDefault when asked), pausing the game, music and ambient sounds
 void EEUserInterface::EnterScenarioEditor(bool inLoad)
@@ -764,7 +772,7 @@ void EEUserInterface::EnterScenarioEditor(bool inLoad)
     this->PauseGraphics();
     gUIManager->CreateScenarioEditor();
     // DEVIATION: the chosen resolution (was 1024x768: the editor's size)
-    this->ResizeGameScreen(gGameWindowWidth, gGameWindowHeight, false, true);
+    EEResizeEditor(this, gGameWindowWidth, gGameWindowHeight);
     gWorld.mLock->WriteLock();
     gGameScreenActive = false;
     if (inLoad == true) {
