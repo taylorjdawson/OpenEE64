@@ -64,6 +64,7 @@ NEW_GLOBALS = {
 # The two pre-existing PlaceUnit and DeleteUnit entries remain part of the
 # old ordered control. Only new marks may contribute slots here.
 CONTROL_UI = {
+    'EEReleaseSceneEffects',
     'EEAllowCameraRotation', 'EEApplyQuakeCamera', 'EECameraEyeHeight', 'EECameraGroundZ',
     'EECanShowCommands', 'EECursorGroundZ', 'EEEditorOpeningMode', 'EEFreeCameraTurn',
     'EERenderObject::FillGhostRecord', 'EERenderObject::PrepareRecordPools', 'EEUICUnitIconBar::DrawTextA',
@@ -119,11 +120,11 @@ def check():
         assert subprocess.check_output(['lipo', '-archs', binary], text=True).strip() == 'arm64'
     marks = json.loads((GAME / 'overridable.json').read_text())
     assert sha256((GAME / 'overridable.json').read_bytes()).hexdigest() == (
-        '0ac72ea7bbb2764ae8cb604489fcbf9b2cb2e6c765d039a62d7f19acca9e10e4')
+        '80c6b9aa6c3c14ef5d249fae409e6f4665f88b135aec7fcddbc15d3cf16ae7b1')
     override_texts.use_itanium()
     names = {m['name']: override_texts.demangled(m['name']) for m in marks}
     controls = [m for m in marks if names[m['name']] in CONTROL_UI | CONTROL_SIM]
-    assert len(controls) == 55 and len(marks) == 623
+    assert len(controls) == 56 and len(marks) == 624
     for kind, expected in [('presentation', CONTROL_UI), ('simulation', CONTROL_SIM)]:
         assert {names[m['name']] for m in controls if m['kind'] == kind} == expected
     before = [m for m in marks if m not in controls]
@@ -146,7 +147,7 @@ def check():
     assert sha256((json.dumps(baseline, indent=1) + '\n').encode()).hexdigest() == (
         'b83ae01c45b67e4cd1994e67cf86f6db2e1637680eafe6336ab657c813e749b8')
     exports = symbols(HOST, '-gUj')
-    assert digest(exports) == '4dc9f097a291ad02123c8eb5d2c57fbb1db7e7b1c962b96cbe29b2dd3571834e'
+    assert digest(exports) == '965eb3d3b16d847c6c36f467343e46df61cd0d9f0925c3166690fd2abbe6ad70'
     new_methods = {'EEClient::ProcessLocalUserInput', 'EEServer::ProcessLocalUserInput',
                    'EERenderObject::FillGhostRecord', 'EERenderObject::PrepareRecordPools'}
     changes = {'_' + e['name'] + suffix for e in controls for suffix in ('$base', '$slot')}
@@ -219,7 +220,7 @@ def check():
         ir = (AOC.parent / 'texts/Empire Earth' / (source + '.ll')).read_text()
         count = len(re.findall(r'\b(?:call|invoke) .*?@' + name + r'\(', ir))
         assert count == (2 if name == TAGS else 1), (source, count)
-    print('PASS 106 arm64 entries and caller checks, original host interface and 410 AoC chains')
+    print('PASS 107 arm64 entries and caller checks, original host interface and 410 AoC chains')
 
 
 if __name__ == '__main__':
