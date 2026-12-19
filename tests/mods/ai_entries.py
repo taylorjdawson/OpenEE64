@@ -71,6 +71,7 @@ PASS_UI = {
     'EEUIManager::DisplayMessage', 'GEModel::PrepareTransforms',
 }
 PASS_SIM = {
+    'EEUseGiganticPathSectors',
     'EECanHeal', 'EEComplexUnit::IsPassableBy', 'EEFindMissileLocation', 'EEFindShotLocation',
     'EEGroupMarkerLimitReached', 'EEMStartLoading::Execute', 'EEPhysics::RunSimulationTick',
     'EEPlayer::IsAlliedWith', 'EESeedGameRandom', 'EEUCGate::AreEnemiesNear', 'EEUCGate::IsPasserNear',
@@ -81,6 +82,7 @@ PASS_AI = {
     'EECPUnitManager::BalanceProduction',
 }
 PASS_GLOBALS = {
+    'EEUseGiganticPathSectors',
     'EEDrawChatName', 'EEFindMissileLocation', 'EEFindShotLocation', 'EEGroupMarkerLimitReached',
     'EEPhysics::RunSimulationTick', 'EERenderObject::PickFrameUnit', 'EERenderObject::PickFrameUnits',
     'EERenderObject::PrepareFrameTerrain', 'EESaveDonePop', 'EESeedGameRandom', 'NEWaitForSendTick',
@@ -143,11 +145,11 @@ def check():
         assert subprocess.check_output(['lipo', '-archs', binary], text=True).strip() == 'arm64'
     marks = json.loads((GAME / 'overridable.json').read_text())
     assert sha256((GAME / 'overridable.json').read_bytes()).hexdigest() == (
-        '94f3d0da7f2ef3fe2b9980fcbfd2bbb5eb7074a58d981b5bf19be29fd24ba8a9')
+        '2a0766567d865830c218837ca1531f5da2a35d9361de338a43d62f0c8c7fec22')
     override_texts.use_itanium()
     names = {m['name']: override_texts.demangled(m['name']) for m in marks}
     passes = [m for m in marks if names[m['name']] in PASS_UI | PASS_SIM | PASS_AI]
-    assert len(passes) == 35 and len(marks) == 659
+    assert len(passes) == 36 and len(marks) == 660
     for kind, expected in [('presentation', PASS_UI), ('simulation', PASS_SIM), ('ai', PASS_AI)]:
         assert {names[m['name']] for m in passes if m['kind'] == kind} == expected
     previous_controls = [m for m in marks if m not in passes]
@@ -177,12 +179,12 @@ def check():
     assert sha256((json.dumps(baseline, indent=1) + '\n').encode()).hexdigest() == (
         'b83ae01c45b67e4cd1994e67cf86f6db2e1637680eafe6336ab657c813e749b8')
     exports = symbols(HOST, '-gUj')
-    assert digest(exports) == '428a7dc6e3ad380bae88e0e8a763345c5d56aacfc9dd11efc538e5db878b5dc8'
+    assert digest(exports) == 'e3405076bdba787d7cfb2ccc26ed0a18b723f55ff5e29e1f33fd67a4eeeeaff4'
     display = '__Z31EEFindDisplayedGameOptionChoice18EEGameOptionChoicelRm'
     for lobby in ('UI_Events__EEUIELobbyEvents', 'WONAPI__WONLobby__GameCode__EmpireEarth__EELobbyMisc'):
         assert display in symbols(GAME / 'obj' / ('Empire_Earth__' + lobby + '.cpp.o'), '-uj')
     exports.remove(display)
-    assert digest(exports) == 'a87ec3e7136241f2ed30340d75d4fb5093f9b6c711c074d406f070f648ed2806'
+    assert digest(exports) == '0f45ec02b171655d3c32d8168b6ded64e1e2b37ca5de6055bc9e007e678bbebc'
     new_names = {'_' + e['name'] for e in passes if names[e['name']] in PASS_GLOBALS}
     pass_exports = new_names | {'_' + e['name'] + suffix for e in passes for suffix in ('$base', '$slot')}
     assert {'_' + e['name'] for e in passes} | pass_exports <= exports
@@ -264,7 +266,7 @@ def check():
         ir = (AOC.parent / 'texts/Empire Earth' / (source + '.ll')).read_text()
         count = len(re.findall(r'\b(?:call|invoke) .*?@' + name + r'\(', ir))
         assert count == (2 if name == TAGS else 1), (source, count)
-    print('PASS 142 arm64 entries and caller checks, original host interface and 410 AoC chains')
+    print('PASS 143 arm64 entries and caller checks, original host interface and 410 AoC chains')
 
 
 if __name__ == '__main__':
