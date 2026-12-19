@@ -1969,16 +1969,13 @@ void EERenderObject::FillRenderLists()
     }
 }
 
-// FUNCTION: EXE 0x50f239
-// Releases the scene: drops the effect queues' references, empties the render pools and lists, releases
-// the shared bitmap and resets the unit picker (only after EEInitialiseScene)
-void EEReleaseScene()
+// Scene teardown only. EEReleaseScene owns the initialization check and
+// the world read lock. Additional queues must release their references here.
+EE_OVERRIDABLE(presentation)
+void EEReleaseSceneEffects()
 {
     EEEffectQueue::iterator theEntry;
     std::deque<EEEffect*>::iterator theEffect;
-    if (!sSceneInitialised)
-        return;
-    gWorld.mLock->ReadLock();
     for (unsigned long i = 0; i < 5; i++) {
         for (theEntry = gEffectQueues[i].begin(); theEntry != gEffectQueues[i].end(); theEntry++) {
             for (theEffect = theEntry->second.begin(); theEffect != theEntry->second.end(); theEffect++)
@@ -1986,6 +1983,17 @@ void EEReleaseScene()
         }
         gEffectQueues[i].clear();
     }
+}
+
+// FUNCTION: EXE 0x50f239
+// Releases the scene: drops the effect queues' references, empties the render pools and lists, releases
+// the shared bitmap and resets the unit picker (only after EEInitialiseScene)
+void EEReleaseScene()
+{
+    if (!sSceneInitialised)
+        return;
+    gWorld.mLock->ReadLock();
+    EEReleaseSceneEffects();
     gWorld.mLock->ReadUnlock();
     UnloadRenderShadows(&EERenderLists::sInstance.mRenderShadows[0], EERenderLists::sInstance.mRenderShadowCount);
     UnloadRenderUnits(&EERenderLists::sInstance.mRenderUnits[0], EERenderLists::sInstance.mRenderUnitCount);
