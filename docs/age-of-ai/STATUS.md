@@ -20,7 +20,7 @@ tests. Keep existing matches on their matching builds.
 |---|---|---|---|
 | [A0 · #1](https://github.com/taylorjdawson/OpenEE64/issues/1) | Ready | — | Reconstruct 1.0.6 and publish the reviewed source and fixture revisions on the fork. Repeat the focused checks. |
 | A1 | Waiting on A0 | — | Rebuild the newer engine with AoC and classic AI. Check the minimap, save round trip and paired control. |
-| [A2 · #7](https://github.com/taylorjdawson/OpenEE64/issues/7) | Pane clipping and attack subgroup lifetime checks passed offline | — | Run the paired module controls and resolve remaining bindings before any game trial. |
+| [A2 · #7](https://github.com/taylorjdawson/OpenEE64/issues/7) | Diplomacy button and prior pane and subgroup checks passed offline | codex/a2-diplomacy-ui | Rebuild and verify the host exports and paired module callbacks. |
 | A3 | Waiting on A1–A2 | — | Prove actual AoC behavior, module ordering and continued play after reload. |
 | [A4 · #3](https://github.com/taylorjdawson/OpenEE64/issues/3) | Ready for test design | — | Define compatibility fields and state comparison now. Verify join, replay and persistence on A3. |
 | A5 | Waiting on A4 | — | Run the release matrix on one candidate and link the results before a release decision. |
@@ -31,6 +31,14 @@ shared engine changes with A1. Keep the existing
 separate and compare its findings against A1 and A4.
 
 ## Evidence at handoff
+
+- **A2 diplomacy UI** on engine `e8ed25ed` and AI base `7242c578`.
+  `"$PY" -IB tests/mods/diplomacy_button.py` passed the registered event
+  factory check and rewrote a fixture with the stock virtual method.
+  Only a current player opens the stock form. The actual main game
+  events unit emitted the same presentation mark in arm64 LLVM IR.
+  Rebuild and repeat with `--check-target` before pairing the AI override.
+  No full build, module load or game trial in this worktree.
 
 - **A2 · Attack subgroups.** The shared air and ground consumers could
   still read a unit after a slot released its last reference. The paired
