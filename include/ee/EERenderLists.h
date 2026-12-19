@@ -163,14 +163,21 @@ struct EERenderLists {
     // farther than some row. A new unit's bars are as the scene's start makes them (one)
     void GrowFullPools(bool inUnitsFull, bool inShadowsFull)
     {
-        if (inUnitsFull) {
+        this->EnsureRecordPools(inUnitsFull ? this->mRenderUnits.size() * 2 : 0,
+                                inShadowsFull ? this->mRenderShadows.size() * 2 : 0);
+    }
+    // A presentation mod may ask for more room here, after unloading the last
+    // frame. Never shrink, reset an existing record or move a live pool.
+    void EnsureRecordPools(size_t inUnits, size_t inShadows)
+    {
+        if (inUnits > this->mRenderUnits.size()) {
             size_t theOld = this->mRenderUnits.size();
-            this->mRenderUnits.resize(theOld * 2);
+            this->mRenderUnits.resize(inUnits);
             for (size_t i = theOld; i < this->mRenderUnits.size(); i++)
                 this->mRenderUnits[i].mHealthBars.resize(1, 0.0f);
         }
-        if (inShadowsFull)
-            this->mRenderShadows.resize(this->mRenderShadows.size() * 2);
+        if (inShadows > this->mRenderShadows.size())
+            this->mRenderShadows.resize(inShadows);
     }
     static EERenderLists sInstance;         // 0x4e9458 (guard 0x4e9454 bit 1: a class static) (provisional name)
 
@@ -272,11 +279,11 @@ extern EE_DATA GEColor gU4E9220;
 extern EE_DATA float gU4E9330;
 // the wall and tower height offsets (0x4cc9fc 0.7, 0x4cca00 1.5: .data words EEUnitClass.cpp 0x230c36 reads too;
 // EERenderObject adds them to the ghost and unit z for unit types 0x302/0x31f) (provisional names and owner)
-extern float gSpaceTurretHeight;
-extern float gSpaceStationHeight;
+extern EE_DATA float gSpaceTurretHeight;
+extern EE_DATA float gSpaceStationHeight;
 // EERenderObject::FillRenderLists's lock around the tile walk (0x529014; TSCriticalSection*) (provisional name and
 // owner)
-extern bool& gMusicFollowsBattle;            // 0x5308e0 (the music follows the battle intensity) (provisional name)
+extern EE_DATA bool& gMusicFollowsBattle;            // 0x5308e0 (the music follows the battle intensity) (provisional name)
 extern bool& gUnitLighting;                  // 0x5308e3 (the second light set: SetMapObjectLighting..DimUnitLighting) (provisional name)
 extern float& gZoomLock;                     // 0x530840 (SetSceneFog's fog band) (provisional name)
 // the game's render objects (0x565350..0x565360; Empire Earth.cpp creates them; EEPostGraphicsAll/EEResetGraphicsValues push them)

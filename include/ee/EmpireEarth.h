@@ -167,7 +167,7 @@ extern UString gDataPreLoadingThreadName;  // 0x52a250 "DataPreLd" (the thread's
 
 // 0x529510: 9 or 10 selects which collision sphere EEMChangeSelectedUnitCollisionSphere grows/shrinks (a debug
 // setting; provisional name)
-extern long gCollisionSphereMode;
+extern EE_DATA long gCollisionSphereMode;
 // 0x531908: the game's file search path (74 users; the texture, model and sound managers share it through
 // 0x140d3c; the campaign form adds the campaign's archive to it). (provisional names)
 class FSPath;
