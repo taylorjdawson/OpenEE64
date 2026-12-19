@@ -75,6 +75,8 @@ public:
     double GetScanRange(float inValue);      // 0x814bd (ret 4): inValue times the const 0x43c074 (EECPAttackSubGroup::TakeRequestedUnits) (provisional name)
     // 0x80f9b (ret 0xc): refreshes the file (at most every 30 s unless inForce; the armies only with inArmies)
     void Update(EEComputerPlayer* inPlayer, bool inForce, bool inArmies);
+    // DEVIATION (Age of AI): inFirst stays true until this update admits its first unit.
+    bool CountUnit(EEComputerPlayer* inPlayer, EEUnit* inUnit, bool inFirst);
     void DeleteArmies();                    // 0x81438
     void Reset();                           // 0x81443 (the ctor and Update)
     long GetFamilyCount(long inFamily);     // 0x814ca (ret 4): the count of inFamily (+0x24 searched from the back)
