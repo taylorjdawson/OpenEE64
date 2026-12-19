@@ -20,7 +20,7 @@ tests. Keep existing matches on their matching builds.
 |---|---|---|---|
 | [A0 · #1](https://github.com/taylorjdawson/OpenEE64/issues/1) | Ready | — | Reconstruct 1.0.6 and publish the reviewed source and fixture revisions on the fork. Repeat the focused checks. |
 | A1 | Waiting on A0 | — | Rebuild the newer engine with AoC and classic AI. Check the minimap, save round trip and paired control. |
-| [A2 · #7](https://github.com/taylorjdawson/OpenEE64/issues/7) | Copied pane bounds and arm64 exports verified offline | — | Run the paired module controls and resolve remaining bindings before any game trial. |
+| [A2 · #7](https://github.com/taylorjdawson/OpenEE64/issues/7) | Pane clipping and attack subgroup lifetime checks passed offline | — | Run the paired module controls and resolve remaining bindings before any game trial. |
 | A3 | Waiting on A1–A2 | — | Prove actual AoC behavior, module ordering and continued play after reload. |
 | [A4 · #3](https://github.com/taylorjdawson/OpenEE64/issues/3) | Ready for test design | — | Define compatibility fields and state comparison now. Verify join, replay and persistence on A3. |
 | A5 | Waiting on A4 | — | Run the release matrix on one candidate and link the results before a release decision. |
@@ -31,6 +31,18 @@ shared engine changes with A1. Keep the existing
 separate and compare its findings against A1 and A4.
 
 ## Evidence at handoff
+
+- **A2 · Attack subgroups.** The shared air and ground consumers could
+  still read a unit after a slot released its last reference. The paired
+  host now returns a borrowed unit only if it survives area and slot
+  release. This simulation change also applies without a mod. Keep this
+  candidate separate from classic and require matching peers.
+  `python3 -IB tests/mods/subgroup.py` compares both loops to 06aca7e7
+  for surviving units and runs last-owner cases under ASan and UBSan.
+  Both passed. Rebuild as below. `tests/mods/ai_entries.py` requires the
+  added host function and both compiled callers. All prior exports and
+  410 AoC chains matched. Live queues and multiplayer remain unverified.
+
 
 - **A2 · Pane clipping at 68c81b0.** Rebuilt the host and all native AoC
   units with the command below. Use `python3 -IB tests/mods/pane_clip.py`

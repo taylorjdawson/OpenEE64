@@ -50,13 +50,19 @@ def check():
     assert '__Z13UIGetPaneClipv' in symbols(obj / 'Low-Level_Engine__User_Interface__UIForm.cpp.o', '-gUj')
     setter = '__ZN9UIControl11SetPaneClipERK10UIPaneClip'
     assert setter in symbols(obj / 'Low-Level_Engine__User_Interface__UIControl.cpp.o', '-gUj')
-    assert digest(exports - pane) == '60ac85da1a5c593132da20300fe58a25b2312c7287be14fb7e78cf222ad228d4'
-    assert digest(exports - added - pane) == '6fc96d5f8a611301bfa0499c7efaaf67a968ee3b4dc8ade2b5d119bc0610b1ed'
+    survivor = '__ZN20EECPPersonnelRequest16PopSurvivingUnitEv'
+    assert survivor in exports
+    for consumer in ('EECPASGAir', 'EECPAttackSubGroup'):
+        calls = symbols(obj / ('Empire_Earth__AI_Thread__' + consumer + '.cpp.o'), '-uj')
+        assert survivor in calls, consumer
+    assert digest(exports - {survivor}) == '2313ca2c7f1a798121aa312cd0d3fa832384eda191d873d80b8779f01c5f144f'
+    assert digest(exports - pane - {survivor}) == '60ac85da1a5c593132da20300fe58a25b2312c7287be14fb7e78cf222ad228d4'
+    assert digest(exports - added - pane - {survivor}) == '6fc96d5f8a611301bfa0499c7efaaf67a968ee3b4dc8ade2b5d119bc0610b1ed'
     aoc = symbols(AOC, '-gUj')
     chains = {n for n in aoc if n.endswith('$next')}
     assert len(chains) == 410
     assert digest(chains) == '19a0495a9982f9fd6c1bece8d71a3bc3ff636b520ef5cfc15813bdb92b70fba0'
-    assert not aoc & (added | pane)
+    assert not aoc & (added | pane | {survivor})
     imports = symbols(AOC, '-uj')
     assert imports & added == {'_' + CREDIT, '_' + TAGS}, imports & added
 

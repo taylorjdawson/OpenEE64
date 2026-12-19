@@ -39,6 +39,7 @@ public:
     long GetPopulation();                   // 0x86144 (EECPDefenseCommander 0x799fa: its unit value) (provisional name)
     // (EECPExplorationManager): 0x41eb3 mUnits.size() == 0 (out of line); 0x8655c takes the last unit
     bool IsEmpty();                         // 0x41eb3 (provisional name)
+    EEComplexUnit* PopSurvivingUnit();       // borrowed, NULL if the slot held the last reference
     void PopSlot();                         // 0x8655c (provisional name)
     bool TryAssign(EEComplexUnit* inUnit);  // 0x85b64 (ret 4): fills the slot waiting for inUnit's id, else one of its class (provisional name)
     // 0x861de (ret 0xc): resets the request to one slot per class and per unit id (provisional name)

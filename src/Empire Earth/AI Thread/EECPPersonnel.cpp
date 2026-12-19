@@ -391,13 +391,27 @@ long EECPPersonnelRequest::Load(unsigned long inMajorVersion, unsigned long inMi
 // Removes the request's last slot, releasing its unit (a draftable unit also leaves its area groups)
 void EECPPersonnelRequest::PopSlot()
 {
+    this->PopSurvivingUnit();
+}
+
+// DEVIATION: a subgroup must not build a member from a unit returned to
+// the pool. Area removal can drop other owners. Check after that removal
+// and before the slot releases its own reference, on the simulation thread.
+EEComplexUnit* EECPPersonnelRequest::PopSurvivingUnit()
+{
+    if (this->mUnits.empty())
+        return NULL;
     EEComplexUnit* theUnit = this->mUnits.back().mUnit;
+    EEComplexUnit* theSurvivor = NULL;
     if (theUnit != NULL) {
         if (EECPMayDraft(theUnit->mUnitClass))
-            this->mPersonnel->mPlayer->mCombatManager->ReleaseFromAreaGroups(this->mUnits.back().mUnit);
-        this->mUnits.back().mUnit->Dereference();
+            this->mPersonnel->mPlayer->mCombatManager->ReleaseFromAreaGroups(theUnit);
+        if (theUnit->GetReferenceCount() > 1)
+            theSurvivor = theUnit;
+        theUnit->Dereference();
     }
     this->mUnits.pop_back();
+    return theSurvivor;
 }
 
 // FUNCTION: EXE 0x4865a2

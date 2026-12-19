@@ -228,8 +228,7 @@ bool EECPASGAir::TakeRequestedUnits()
     EECPIntelligencePlayerFile* theFile = theIntelligence->GetFile(thePlayer);
     float theValue = this->mScanRange;
     while (!this->mRequest->IsEmpty()) {
-        EEComplexUnit* theUnit = this->mRequest->mUnits.back().mUnit;
-        this->mRequest->PopSlot();
+        EEComplexUnit* theUnit = this->mRequest->PopSurvivingUnit();
         if (theUnit == NULL)
             continue;
         // DEVIATION (AoC as a mod): the unit's line of sight with its sight bonus (Art of Conquest's member, 0 in

@@ -1252,8 +1252,7 @@ bool EECPAttackSubGroup::TakeRequestedUnits()
     EECPIntelligencePlayerFile* theFile = theIntelligence->GetFile(thePlayer);
     float theMax = (float)this->mScanRange;
     while (!this->mRequest->IsEmpty()) {
-        EEComplexUnit* theUnit = this->mRequest->mUnits.back().mUnit;
-        this->mRequest->PopSlot();
+        EEComplexUnit* theUnit = this->mRequest->PopSurvivingUnit();
         if (!theUnit)
             continue;
         // DEVIATION (AoC as a mod): the unit's line of sight with its sight bonus (Art of Conquest's member, 0 in
