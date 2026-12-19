@@ -47,7 +47,9 @@ with tempfile.TemporaryDirectory() as tmp:
         path = source.resolve().relative_to(root)
         original = subprocess.check_output(['git', 'show', base + ':' + str(path)], cwd=root).decode('latin1')
         text = source.read_text(encoding='latin1')
-        if file == 'EEUIELobbyEvents' and 'if (inForm != NULL)' in text:
+        if file == 'EEUIELobbyEvents':
+            assert text.count('EEFindDisplayedGameOptionChoice(') == 1
+            text = text.replace('EEFindDisplayedGameOptionChoice(', 'EEFindGameOptionChoice(')
             button = 'inForm->GetControl(kLobbyStartGameButton)->SetDisplayMode(kDisplayModeHidden);'
             guard = ('// The native random-map test invokes Start without a visible form.\n'
                      '        if (inForm != NULL)\n            ' + button)

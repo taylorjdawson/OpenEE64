@@ -64,6 +64,13 @@ print('PASS stock diplomacy, healing, gates, text, command markers, missile and 
 for path in ('UI Events/EEUIELobbyEvents.cpp', 'WONAPI/WONLobby/GameCode/EmpireEarth/EELobbyMisc.cpp'):
     current = (ROOT / (EE + path)).read_text()
     old = subprocess.check_output(['git', 'show', BASE + ':' + EE + path], cwd=ROOT, text=True)
+    if path.endswith('EEUIELobbyEvents.cpp'):
+        # The separate scenario fixture covers these two changes to Start.
+        button = 'inForm->GetControl(kLobbyStartGameButton)->SetDisplayMode(kDisplayModeHidden);'
+        guard = ('// The native random-map test invokes Start without a visible form.\n'
+                 '        if (inForm != NULL)\n            ' + button)
+        assert current.count(guard) == current.count('EESeedGameRandom(TMGetTime());') == 1
+        current = current.replace(guard, button).replace('EESeedGameRandom(TMGetTime());', 'srand(TMGetTime());')
     assert current.count('EEFindDisplayedGameOptionChoice(') == 1
     assert current.replace('EEFindDisplayedGameOptionChoice(', 'EEFindGameOptionChoice(') == old
 

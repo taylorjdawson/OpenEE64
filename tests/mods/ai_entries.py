@@ -177,6 +177,11 @@ def check():
     assert sha256((json.dumps(baseline, indent=1) + '\n').encode()).hexdigest() == (
         'b83ae01c45b67e4cd1994e67cf86f6db2e1637680eafe6336ab657c813e749b8')
     exports = symbols(HOST, '-gUj')
+    assert digest(exports) == '428a7dc6e3ad380bae88e0e8a763345c5d56aacfc9dd11efc538e5db878b5dc8'
+    display = '__Z31EEFindDisplayedGameOptionChoice18EEGameOptionChoicelRm'
+    for lobby in ('UI_Events__EEUIELobbyEvents', 'WONAPI__WONLobby__GameCode__EmpireEarth__EELobbyMisc'):
+        assert display in symbols(GAME / 'obj' / ('Empire_Earth__' + lobby + '.cpp.o'), '-uj')
+    exports.remove(display)
     assert digest(exports) == 'a87ec3e7136241f2ed30340d75d4fb5093f9b6c711c074d406f070f648ed2806'
     new_names = {'_' + e['name'] for e in passes if names[e['name']] in PASS_GLOBALS}
     pass_exports = new_names | {'_' + e['name'] + suffix for e in passes for suffix in ('$base', '$slot')}
