@@ -730,6 +730,13 @@ void EEClient::HandleConnectionTimeoutWarning(unsigned long inRemaining)
 // SYNTHETIC: EXE 0x4b869e
 // (EESMMediaStrings' implicit dtor)
 
+// The per-unit command_marker event handles the formation filter. This cap is separate.
+EE_OVERRIDABLE(simulation)
+bool EEGroupMarkerLimitReached(long inCount)
+{
+    return inCount == 10;
+}
+
 // FUNCTION: EXE 0x4b86cd
 // Shows the local command markers of a group order (move, attack, target, unload) on the goal the units just
 // queued, else on the first unit whose last goal fits
@@ -839,7 +846,7 @@ void EESendGroupCommand(EEGroup* inGroup, EEUnit* inTarget, unsigned long inPlay
             theEffect->mPlayer = inPlayerID;
             theEffect->mIsSaved = false;
             theDone = true;
-            if (theMarkers == 10)
+            if (EEGroupMarkerLimitReached(theMarkers))
                 return;
             continue;
         }

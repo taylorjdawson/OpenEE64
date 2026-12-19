@@ -21,6 +21,7 @@
 #include "ee/EEMap.h"
 #include "ee/EEPlayer.h"
 #include "ee/EEUnit.h"
+#include "ee/EEModOverride.h"
 #include "ee/EEPhysics.h"
 #include "ee/EEDatabaseTables.h"
 #include "lle/GEQuaternion.h"
@@ -63,6 +64,13 @@ void EEPMMissile::Accelerate(EEComplexUnit* inUnit)
     EEUpdateUnitTile(&theTransformation, inUnit, &theTileX, &theTileY);
 }
 
+// A homing missile steers independently of the launcher's shot.
+EE_OVERRIDABLE(simulation)
+void EEFindMissileLocation(EEComplexUnit* inUnit, EEUnit** outTarget, GE3DPoint* outPoint, EEUnit* inTarget)
+{
+    EEFindDropLocation(inUnit, outTarget, outPoint, inTarget);
+}
+
 // FUNCTION: EXE 0x55b103
 // Turns the missile toward its drop target by at most its turn rate per tick, slows it the further it
 // points off target (down to 1/4 of top speed) and moves it by one tick
@@ -83,7 +91,7 @@ void EEPMMissile::Home(EEComplexUnit* inUnit)
     float theSpeed = inUnit->mVelocity;
     float theTurn = theStats->GetMaxAngularVelocity() * theStep;
     EEUnit* theDropTarget;
-    EEFindDropLocation(inUnit, &theDropTarget, &theTarget, NULL);
+    EEFindMissileLocation(inUnit, &theDropTarget, &theTarget, NULL);
     theDirection.mX = theTarget.GetX() - inUnit->mPhysicalModel.GetLocation().GetX();
     theDirection.mY = theTarget.GetY() - inUnit->mPhysicalModel.GetLocation().GetY();
     theDirection.mZ = theTarget.GetZ() - inUnit->mPhysicalModel.GetLocation().GetZ();

@@ -55,6 +55,7 @@
 #include "platform/PlatPath.h"
 #include "platform/PlatString.h"
 
+#include "ee/EEModOverride.h"
 #include "ee/EEModManager.h"
 
 #include "EEModDatabase.h"
@@ -407,6 +408,7 @@ std::string EEModGameString(const char* inKey)
 }
 
 // A string a running mod gave, else the install's language's text of it, by its id (UResourceFile::sStringOverride)
+EE_OVERRIDABLE(presentation)
 bool EEModGetText(long inID, UWideString& outString)
 {
     std::map<long, std::string>::const_iterator theText = sTexts.find(inID);

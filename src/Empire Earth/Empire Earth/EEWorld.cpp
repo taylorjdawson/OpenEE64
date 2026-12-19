@@ -232,6 +232,7 @@ void EEWorld::AddGhostUnit(EEGhostUnit* inGhost)
 
 // FUNCTION: EXE 0x537f7b
 // Adds a team of the given players, first merging in every existing team whose players are allied both ways with them
+EE_OVERRIDABLE(simulation)
 void EEWorld::AddTeam(const std::vector<unsigned long>& inPlayers)
 {
     EETeam theTeam(inPlayers);
@@ -377,6 +378,7 @@ next:
 // FUNCTION: EXE 0x5384dd
 // Sets a player's stance toward another; joins their teams when the alliance becomes mutual, splits them when a mutual
 // alliance ends
+EE_OVERRIDABLE(simulation)
 void EEWorld::SetDiplomaticStance(unsigned long inPlayerID, long inOther, long inStance)
 {
     EEPlayer* thePlayer = this->mPlayers[inPlayerID];
@@ -587,6 +589,7 @@ void EEComplexUnit::ClearCollisionState()
 // FUNCTION: EXE 0x538e5e
 // Rebuilds the teams from diplomacy (one per non-observer player, merged by mutual alliances) and sets Gaia and every
 // player at war with each other
+EE_OVERRIDABLE(simulation)
 void EEWorld::RebuildTeams()
 {
     EETeam theTeam;

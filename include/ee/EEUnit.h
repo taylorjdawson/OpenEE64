@@ -1143,6 +1143,7 @@ void EEDepositLoad(EEComplexUnit* inUnit, EEComplexUnit* inContainer);
 
 // 0x24939d (cdecl): where a unit dropped next to inTarget lands (provisional name and argument meanings)
 void EEFindDropLocation(EEComplexUnit* inUnit, EEUnit** ioTarget, GE3DPoint* outLocation, EEUnit* inTarget);
+void EEFindShotLocation(EEComplexUnit* inUnit, EEUnit** ioTarget, GE3DPoint* outLocation, EEUnit* inTarget);
 
 // 0x20b687 (cdecl): whether tile (inX, inY) takes a unit (special location; first argument 0) (provisional name)
 // DEVIATION (AoC as a mod): Art of Conquest's function, declared in both games (the base game has no body)

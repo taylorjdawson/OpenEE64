@@ -442,6 +442,7 @@ bool EEUCGate::IsPartLeftOut(EEComplexUnit* inUnit)
 // FUNCTION: EXE 0x6113a9
 // Returns whether a living enemy unit of unit set 0x62 is within reach of the gate or its next two pieces
 // (the squared distance is compared with the unsquared reach)
+EE_OVERRIDABLE(simulation)
 bool EEUCGate::AreEnemiesNear(EEComplexUnit* inUnit)
 {
     std::vector<EEUnit*> theUnits;
@@ -472,6 +473,7 @@ bool EEUCGate::AreEnemiesNear(EEComplexUnit* inUnit)
 // FUNCTION: EXE 0x611506
 // Returns whether a unit that may pass is within reach of the gate or its next two pieces: a mobile land unit
 // the owner is not hostile to, or an enemy of unit set 0x62 (squared distance against the unsquared reach)
+EE_OVERRIDABLE(simulation)
 bool EEUCGate::IsPasserNear(EEComplexUnit* inUnit)
 {
     std::vector<EEUnit*> theUnits;
