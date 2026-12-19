@@ -23,11 +23,17 @@ public:
     unsigned long GetMemoryFootprint() { return this->mMemoryFootprint; }  // exported, ICF-folded (0x10040123)
     unsigned long GetModelCount() { return this->mModels.size(); }    // exported, ICF-folded (0x10044c71)
     GEModel* LoadModel(const UString& inName, std::map<unsigned long, long>& ioTextures);
+    // Returns a counted reference. A prepared model is private to the
+    // requesting owner and cannot replace an entry in the filename cache.
+    GEModel* AcquireModel(const UString& inName, std::map<unsigned long, long>& ioTextures,
+                          bool (*inPrepare)(GEModel*, void*), void* inContext);
     long RemoveAllModels();
     long RemoveModel(GEModel* inModel);
     void SetModelPath(FSPath* inPath);
     void VerifyModels();
 private:
+    GEModel* LoadModelInternal(const UString& inName, std::map<unsigned long, long>& ioTextures,
+                               bool inAcquire, bool (*inPrepare)(GEModel*, void*), void* inContext);
     std::map<UString, GEModel*> mModels;   // +0x00 name -> model
     FSPath* mPath;                          // +0x0c (referenced)
     TSCriticalSection* mCriticalSection;    // +0x10

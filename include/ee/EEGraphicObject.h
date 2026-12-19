@@ -21,6 +21,7 @@ class EEWheel;
 class EESoundObject;
 class UString;
 struct GETextureDescription;
+struct EEMediaModel;
 
 #include "lle/GE2DPoint.h"
 #include "lle/GEVector.h"
@@ -126,6 +127,7 @@ public:
     virtual ~EEGraphicObject();             // 0xd7568 (??_G 0xd754c)
     // 0xd85ed (vtable 0x43f788 +0x04; +0x08 is UnloadMedia): loads the models, textures and sounds on the first use
     virtual long LoadMedia();
+    GEModel* AcquireMediaModel(const EEMediaModel& inRequest);
     // 0xd8bb2 (ret 0xc): the tag points and colour groups of model part inPart (LoadMedia passes each loaded part
     // model) (provisional name)
     void CollectTagPoints(unsigned long inPart, GEModel* inModel, const GETransformation& inParent);
