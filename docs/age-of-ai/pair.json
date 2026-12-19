@@ -3,13 +3,13 @@
   "stage": "offline-prelink-blocked",
   "engine": {
     "repository": "taylorjdawson/OpenEE64",
-    "branch": "codex/a2-pane-clipping",
-    "commit": "e8ed25ed311cd0720500e5a4fe81b6bafb102d8b"
+    "branch": "codex/a2-engine-bindings",
+    "commit": "7ee717cf400790379cf1dce95612cdbe3c537742"
   },
   "ai": {
     "repository": "taylorjdawson/Empire-Earth-Age-of-AI",
     "branch": "codex/a2-integration",
-    "commit": "7242c5786d64aaf659a7261651f79d94beae67f3",
+    "commit": "9311594191e3ce06accf5634a78d09d3c6b60c52",
     "upstream_base": "00166b3715e0dd40fb9b91caa3e5bdd9b4685e69"
   }
 }

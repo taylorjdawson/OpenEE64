@@ -2,14 +2,14 @@
 
 [Status](STATUS.md) · [Source pins](pair.json) · [Port work in #7](https://github.com/taylorjdawson/OpenEE64/issues/7) · [AI contributor guide](https://github.com/taylorjdawson/Empire-Earth-Age-of-AI/blob/main/AGENTS.md)
 
-**Offline checkpoint, 2026-12-18.** The host and AoC build. The AI module
+**Offline checkpoint, 2026-12-19.** The host and AoC build. The AI module
 still fails the strict check before linking. [Classic 1.0.7](BUILD_107.md)
 runs separately and keeps its original AI.
 
 | Repository | Responsibility | Starting point |
 |---|---|---|
-| [OpenEE64](https://github.com/taylorjdawson/OpenEE64) | Engine, native AoC, extension points, diagnostics, packaging, LAN validation and the tested pair | `develop` for coordination, [engine source](https://github.com/taylorjdawson/OpenEE64/tree/e8ed25ed311cd0720500e5a4fe81b6bafb102d8b) for this test |
-| [Empire Earth: Age of AI](https://github.com/taylorjdawson/Empire-Earth-Age-of-AI) | Computer strategies, unit behavior, settings, native adapters, generator and AI fixtures | `main` for orientation, [Mac source](https://github.com/taylorjdawson/Empire-Earth-Age-of-AI/tree/7242c5786d64aaf659a7261651f79d94beae67f3) for this test |
+| [OpenEE64](https://github.com/taylorjdawson/OpenEE64) | Engine, native AoC, extension points, diagnostics, packaging, LAN validation and the tested pair | `develop` for coordination, [engine source](https://github.com/taylorjdawson/OpenEE64/tree/7ee717cf400790379cf1dce95612cdbe3c537742) for this test |
+| [Empire Earth: Age of AI](https://github.com/taylorjdawson/Empire-Earth-Age-of-AI) | Computer strategies, unit behavior, settings, native adapters, generator and AI fixtures | `main` for orientation, [Mac source](https://github.com/taylorjdawson/Empire-Earth-Age-of-AI/tree/9311594191e3ce06accf5634a78d09d3c6b60c52) for this test |
 
 The AI generator reads marks and exports from the selected engine build.
 Its C++ adapters translate those calls for the mod. Changing either side
@@ -24,7 +24,7 @@ the comparison fixtures. These commands use fresh directories. Inspect
 existing worktrees before reusing them. Set PY to an absolute executable.
 
 ```sh
-git clone --branch codex/a2-pane-clipping https://github.com/taylorjdawson/OpenEE64.git OpenEE64
+git clone --branch codex/a2-engine-bindings https://github.com/taylorjdawson/OpenEE64.git OpenEE64
 git clone --branch codex/a2-integration https://github.com/taylorjdawson/Empire-Earth-Age-of-AI.git AgeOfAI
 export OPENEE64="$PWD/OpenEE64" AI="$PWD/AgeOfAI" OPENEE64_TARGET=macos-arm64
 git -C "$OPENEE64" show origin/develop:docs/age-of-ai/pair.json > pair.json
@@ -73,53 +73,59 @@ The handoff commit has identical code and the exact revision expected by
 the integration test. Require the A1 comparison to pass before using its
 output. Never substitute the latest inventory for the reference.
 
-Follow [the paired build commands](https://github.com/taylorjdawson/Empire-Earth-Age-of-AI/blob/7242c5786d64aaf659a7261651f79d94beae67f3/docs/handoffs/a2-treaty-income.md#reproduce-in-isolated-checkouts)
+Follow [the paired build commands](https://github.com/taylorjdawson/Empire-Earth-Age-of-AI/blob/9311594191e3ce06accf5634a78d09d3c6b60c52/docs/handoffs/a2-treaty-income.md#reproduce-in-isolated-checkouts)
 with the selected OPENEE64 and AI sources. Build the engine and run the
 generator before the treaty fixture. A fresh AI checkout lacks the
 generated headers that fixture includes. A2_READER points to the
 separate inventory checkout at `70ff4c986d87cafe8e4a491fb31d0f7fca6e89f9`.
 A2_CONTROL points to the comparison clone's `build/chains-inventory.json`.
 Keep generated output private. Once the engine and control are prepared,
-run the [integrated checks](https://github.com/taylorjdawson/Empire-Earth-Age-of-AI/blob/7242c5786d64aaf659a7261651f79d94beae67f3/docs/handoffs/a2-integration.md#reproduce)
-from the AI root. Confirm all twelve binding tests ran without skips.
+run the [integrated checks](https://github.com/taylorjdawson/Empire-Earth-Age-of-AI/blob/9311594191e3ce06accf5634a78d09d3c6b60c52/docs/handoffs/a2-integration.md#reproduce)
+from the AI root. Confirm all thirteen binding tests ran without skips.
 
 ## Results and next work
 
-The paired arm64 host retained all 522 marks, 39,041 previous exports
-and 410 native AoC overrides. Three additional exports support copied
-pane bounds and the surviving-unit check. All 172 AoC units built.
-Paratrooper, terrain, minimap, save layout and join version checks passed
-offline. No retail tables or game data were used.
+The paired arm64 host preserved all 522 previous marks and 39,044
+previous exports. One new simulation entry and eleven presentation
+entries bring those counts to 534 marks and 39,074 exports. All 172
+AoC units built with the same 410 overrides. Paratrooper, terrain,
+minimap, save layout and join version checks passed offline. No
+retail tables or game data were used.
 
 **Rebuild the host, expansion and AI together.** The new UIControl layout
 stores pending and copied clip bounds. Diplomacy uses typed controls and
 a host setter. The draw pass intersects nested clips and restores the
-previous one. The [subgroup check](https://github.com/taylorjdawson/OpenEE64/blob/e8ed25ed311cd0720500e5a4fe81b6bafb102d8b/tests/mods/subgroup.py)
+previous one. The [subgroup check](https://github.com/taylorjdawson/OpenEE64/blob/7ee717cf400790379cf1dce95612cdbe3c537742/tests/mods/subgroup.py)
 compares the air and ground loops with `06aca7e7` for surviving units and
 exercises final releases under sanitizers. A queue slot can release the
 last owner after removing area references. Both consumers now skip those
 units. This changes simulation in this candidate even with the mod absent.
 Use a distinct matching build on both peers. Classic 1.0.7 stays separate.
 
-The AI branch compiled all 55 units to intermediate code. All 127
-override references matched with zero ABI conflicts. Twelve binding
-tests, 25 offline fixtures and four repository checks passed. A clean AI clone reproduced these checks
-and the identical strict report against the paired host. The strict check
-exited 1 before linking. Unbound adapters fell from one
-to zero. Called placeholders fell from 544 to 460 and failed installers
-from 170 to 168. Calls from AI files stayed at zero in both categories.
-The historical inventory still groups two ResearchNode overloads and
-flags manual paths by name. The compiler checks the actual calls
-and exact classic overload.
+The AI branch compiled all 57 units to intermediate code. All 139
+override references matched with zero ABI conflicts. Thirteen binding
+tests, 32 offline fixtures and four repository checks passed. The strict
+check exited 1 before linking. Called placeholders fell from 460 to 374
+and failed installers from 168 to 155. Neither AI nor screen files call
+these targets directly. A clean AI clone reproduced the checks and the
+same strict report against the paired host. The historical reader still
+groups two ResearchNode overloads and flags manual paths by name. The
+compiler checks the actual calls and exact classic overload.
 
-Use `A2_ENGINE_CALLS=1` with the [binding tests](https://github.com/taylorjdawson/Empire-Earth-Age-of-AI/blob/7242c5786d64aaf659a7261651f79d94beae67f3/docs/handoffs/a2-integration.md#reproduce) for
+Map setup now preserves ordering, same-name scripts and full-width load
+errors in the fixture. The diplomacy button and camera controls share
+a hotkey adapter. The graph fixture uses the paired engine's sampling
+rule. Rendering uses typed lists and poses. Keep the optional concurrent
+walk disabled pending ownership checks. Test real form lifetimes, chat
+delivery and map identity on matching peers after linking.
+
+Use `A2_ENGINE_CALLS=1` with the [binding tests](https://github.com/taylorjdawson/Empire-Earth-Age-of-AI/blob/9311594191e3ce06accf5634a78d09d3c6b60c52/docs/handoffs/a2-integration.md#reproduce) for
 the owner and direct callers of each remaining engine target. The
-[work split](https://github.com/taylorjdawson/Empire-Earth-Age-of-AI/blob/7242c5786d64aaf659a7261651f79d94beae67f3/docs/handoffs/a2-integration.md#next-split) assigns 260 placeholders and 143 failed
-installers once across four areas. Check all listed callers of shared
-names. The diplomacy screen still needs form and label creation, event
-registration and chat delivery. Its 19 placeholders and one failed
-installer require separate attention. Keep optional and test paths in
-the audit. Directory counts can overlap.
+[work split](https://github.com/taylorjdawson/Empire-Earth-Age-of-AI/blob/9311594191e3ce06accf5634a78d09d3c6b60c52/docs/handoffs/a2-integration.md#next-split) assigns 190 placeholders and 131 failed
+installers once across four areas. Continue with editor placement and
+undo, map persistence, mixer events and the host render walk. Check all
+callers of shared names. Keep optional and test paths in the audit.
+Directory counts can overlap.
 
 No module loading, gameplay, save/reload or paired LAN test ran. The
 Windows overload selection test uses synthetic metadata. Reserve game
