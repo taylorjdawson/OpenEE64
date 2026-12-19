@@ -20,7 +20,7 @@ tests. Keep existing matches on their matching builds.
 |---|---|---|---|
 | [A0 · #1](https://github.com/taylorjdawson/OpenEE64/issues/1) | Ready | — | Reconstruct 1.0.6 and publish the reviewed source and fixture revisions on the fork. Repeat the focused checks. |
 | A1 | Waiting on A0 | — | Rebuild the newer engine with AoC and classic AI. Check the minimap, save round trip and paired control. |
-| [A2 · #7](https://github.com/taylorjdawson/OpenEE64/issues/7) | Pane clipping, attack subgroups and map list source checks passed offline | — | Run the paired module controls and resolve remaining bindings before any game trial. |
+| [A2 · #7](https://github.com/taylorjdawson/OpenEE64/issues/7) | Pane clipping, attack subgroups and map list checks passed offline | — | Run the paired module controls and resolve remaining bindings before any game trial. |
 | A3 | Waiting on A1–A2 | — | Prove actual AoC behavior, module ordering and continued play after reload. |
 | [A4 · #3](https://github.com/taylorjdawson/OpenEE64/issues/3) | Ready for test design | — | Define compatibility fields and state comparison now. Verify join, replay and persistence on A3. |
 | A5 | Waiting on A4 | — | Run the release matrix on one candidate and link the results before a release decision. |
@@ -32,14 +32,15 @@ separate and compare its findings against A1 and A4.
 
 ## Evidence at handoff
 
-- **A2 · Map list.** On `codex/a2-map-list` from `e8ed25ed`, marked
-  `EERandomMap::Initialize` for simulation overrides. A mod can extend
-  the sorted script list before game options take their defaults.
-  `python3 -IB tests/mods/map_list.py` compared the initializer and startup
-  caller with the base. It and `python3 -IB tools/override_entry.py check`
-  passed. After rebuilding, run `python3 -IB tests/mods/map_list.py --check-target`
-  and the paired AI registration fixture. No host build, game or LAN trial
-  in this source check.
+- **A2 · Map list.** Engine `affb0c04` adds a simulation mark to
+  `EERandomMap::Initialize`. Source parity against `e8ed25ed` and
+  `python3 -IB tools/override_entry.py check` passed. Against the coordinator's
+  arm64 build at `b06c037c`, `python3 -IB tests/mods/map_list.py --check-target`
+  verified the exports and startup caller. The [paired AI fixture](https://github.com/taylorjdawson/Empire-Earth-Age-of-AI/blob/962d379cadf54f2ee6bd060d31cf5547a79018b3/tests/map_list.py)
+  passed with `--check-target` after generation. It reproduced and then
+  verified a fix for skipped message registration without a log stream.
+  Scoped only. Run the combined strict check before live list, seed and LAN
+  validation.
 
 - **A2 · Attack subgroups.** The shared air and ground consumers could
   still read a unit after a slot released its last reference. The paired
