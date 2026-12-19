@@ -902,3 +902,10 @@ bool EEClient::IsServer()
 {
     return false;
 }
+
+// DEVIATION: expose the game's inherited input slot. Ownership, throttling and the result stay with the network engine.
+EE_OVERRIDABLE(simulation)
+long EEClient::ProcessLocalUserInput(NEMessage* inMessage, unsigned char inPlayer)
+{
+    return NESynchronousClient::ProcessLocalUserInput(inMessage, inPlayer);
+}

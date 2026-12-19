@@ -176,6 +176,13 @@ void EEMessage::ExecuteSelectionMessage()
     }
 }
 
+// DEVIATION: for stale orders only. Both paths still drop the order and copy the active group under lock.
+EE_OVERRIDABLE(simulation)
+void EEDiscardOrderSelection(EEPlayer* inPlayer)
+{
+    inPlayer->UnselectAllUnits();
+}
+
 // FUNCTION: EXE 0x4b8e86
 // Executes a command message if its selection id matches the sender's last selection; otherwise resets the sender's
 // active group to the selection (Game Restarting always runs; on clients Migration Slot Info too)
@@ -188,7 +195,7 @@ void EEMessage::ExecuteMessage()
             unsigned char theSelectionID = static_cast<EEServer*>(gCommunications)->mFastSelection[(unsigned char)thePlayer->mPlayerID];
             this->GetMessageLabel();
             if (this->mFastSelectionID != theSelectionID && this->mType != 0x91) {
-                thePlayer->UnselectAllUnits();
+                EEDiscardOrderSelection(thePlayer);
                 thePlayer->mSelectedGroup->CopySelection(thePlayer->mActiveGroup);
             } else
                 this->Execute();
@@ -198,7 +205,7 @@ void EEMessage::ExecuteMessage()
             unsigned char theSelectionID = static_cast<EEClient*>(gCommunications)->mFastSelection[(unsigned char)thePlayer->mPlayerID];
             this->GetMessageLabel();
             if (this->mFastSelectionID != theSelectionID && this->mType != 0x91 && this->mType != 0x7c) {
-                thePlayer->UnselectAllUnits();
+                EEDiscardOrderSelection(thePlayer);
                 thePlayer->mSelectedGroup->CopySelection(thePlayer->mActiveGroup);
             } else
                 this->Execute();
@@ -536,6 +543,7 @@ NEMessage* EEMessage::BuildEEMessage(unsigned char* inMemory)
 
 // FUNCTION: EXE 0x4badd0
 // Toggles the listed units in the sender's selection (twice while a selection is being replayed)
+EE_OVERRIDABLE(simulation)
 void EEMAddAndRemoveUnitsFromSelectedGroup::Execute()
 {
     EEPlayer* thePlayer = gWorld.GetPlayerBySlot(this->GetOriginatingSlot());
@@ -795,6 +803,7 @@ bool EEMAddUnitToSelectedGroup::IsResponse(NEMessage* inMessage)
 
 // FUNCTION: EXE 0x4bb44b
 // Adds the listed units to the sender's selection
+EE_OVERRIDABLE(simulation)
 void EEMAddUnitsToSelectedGroup::Execute()
 {
     EEPlayer* thePlayer = gWorld.GetPlayerBySlot(this->GetOriginatingSlot());
@@ -6772,12 +6781,19 @@ bool EEMSelectTheseUnits::IsResponse(NEMessage* inMessage)
     return false;
 }
 
+// DEVIATION: only the click message goes through here. Internal selections keep their original behavior.
+EE_OVERRIDABLE(simulation)
+void EESelectClickedUnit(EEPlayer* inPlayer, unsigned long inID, bool inCheckFog, bool inClear)
+{
+    inPlayer->SelectUnit(inID, inCheckFog, inClear);
+}
+
 // FUNCTION: EXE 0x4c5c80
 // Selects one unit for the sender
 void EEMSelectUnit::Execute()
 {
     EEPlayer* thePlayer = gWorld.GetPlayerBySlot(this->GetOriginatingSlot());
-    thePlayer->SelectUnit(this->mUnitID, true, true);
+    EESelectClickedUnit(thePlayer, this->mUnitID, true, true);
 }
 
 // FUNCTION: EXE 0x4c5cab
@@ -6967,6 +6983,7 @@ static void DecompressUnits(unsigned char* inBuffer, unsigned char inSize, std::
 
 // FUNCTION: EXE 0x4c606b
 // Selects the decoded units for the sender
+EE_OVERRIDABLE(simulation)
 void EEMSelectUnits::Execute()
 {
     EEPlayer* thePlayer = gWorld.GetPlayerBySlot(this->GetOriginatingSlot());
@@ -8297,6 +8314,7 @@ void EEMUnloadTransport::Execute()
 
 // FUNCTION: EXE 0x4c889e
 // Clears the sender's selection
+EE_OVERRIDABLE(simulation)
 void EEMUnselectAllUnits::Execute()
 {
     gWorld.GetPlayerBySlot(this->GetOriginatingSlot())->UnselectAllUnits();

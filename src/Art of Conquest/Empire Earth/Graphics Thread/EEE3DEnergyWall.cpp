@@ -400,7 +400,7 @@ void EEE3DEnergyWall::FindSegments(long inX, long inY, long inFrom, long inTo)
                 this->mSegments |= 1 << i;
                 GE3DPoint thePosition;
                 theOther->GetPosition(thePosition);
-                this->mPoints[i].SetZ(this->mGraphicEffect->GetParam6() + thePosition.GetZ());
+                EEPlaceWallLink(this->mPoints[i], thePosition, this->mGraphicEffect->GetParam6(), this->mSegments, i, inX, inY, theOwner);
                 break;
             }
             case kUnitTypeGateSpace:
@@ -408,7 +408,7 @@ void EEE3DEnergyWall::FindSegments(long inX, long inY, long inFrom, long inTo)
                     this->mSegments |= 1 << i;
                     GE3DPoint thePosition;
                     theOther->GetPosition(thePosition);
-                    this->mPoints[i].SetZ(this->mGraphicEffect->GetParam6() + thePosition.GetZ());
+                    EEPlaceWallLink(this->mPoints[i], thePosition, this->mGraphicEffect->GetParam6(), this->mSegments, i, inX, inY, theOwner);
                 }
                 break;
             }

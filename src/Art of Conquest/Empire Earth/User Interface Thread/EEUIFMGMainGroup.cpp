@@ -126,7 +126,7 @@ void EEUIFMGMainGroup::ShowCommands(EEUnit* inUnit)
     EEPlayer* thePlayer = theLocalPlayer->mObserverMode ? NULL : theLocalPlayer;
     if (!inUnit || !theComplex || !theComplex->mIsBuilt || !inUnit->mHitPoints || !theComplex->mIsCommandable ||
         inUnit->mPlayer != thePlayer || this->mOwner->GetControl(kMainGameCancelUIMode)->GetDisplayMode() != kDisplayModeHidden || !thePlayer ||
-        thePlayer->IsHuman() != true)
+        EECanShowCommands(thePlayer) != true)
         return;
     EEUnitClass* theClass = inUnit->mUnitClass;
     EETechTree* theTree = thePlayer->GetTechTree();
