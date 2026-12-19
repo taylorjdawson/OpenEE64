@@ -15,6 +15,7 @@
 #include "platform/PlatFont.h"
 
 #include "dx7/DX7Rasterizer.h"
+#include "lle/UIPaneClip.h"
 #include "lle/UIAnchor.h"   // DEVIATION: the mapped form
 #include <math.h>
 #include "dx7/DX7PolygonArray.h"
@@ -112,6 +113,13 @@ static void DX7MapVertices(GXVERTEX_STD_COLOR* ioVertices, unsigned long inCount
     }
 }
 
+static void DX7MapQuad(GXVERTEX_STD_COLOR* vertices, bool textured)
+{
+    DX7MapVertices(vertices, 4, kDX7MapEdge);
+    if (const UIPaneClip* clip = UIGetPaneClip())
+        clip->CropQuad(vertices, textured);
+}
+
 // DEVIATION: not in the original (GERasterizer::Begin2DBatch). The quads that wait to be drawn together: a run of
 // bitmaps or rhombi given one after another for one screen, with one texture (none: rhombi) and one pair of sample
 // limits. Their vertices are kept as they would have gone into the vertex buffer (mapped). A quad that does not
@@ -172,7 +180,7 @@ bool DX7Rasterizer::Add2DBatch(unsigned long inScreen, GETexture* inTexture, con
     }
     size_t theFirst = sBatch.mVertices.size();
     sBatch.mVertices.insert(sBatch.mVertices.end(), inVertices, inVertices + 4);
-    DX7MapVertices(&sBatch.mVertices[theFirst], 4, kDX7MapEdge);
+    DX7MapQuad(&sBatch.mVertices[theFirst], inTexture != NULL);
     return true;
 }
 
@@ -308,7 +316,7 @@ long DX7Rasterizer::Draw(GEBitmap* inBitmap, unsigned long inScreen)
         this->LockVB(4, inScreen, theBuffer);
         memcpy(theBuffer + this->mDX7ScreenStates[inScreen]->mVertexBufferPosition,
                static_cast<DX7StdColorVertexArray*>(theVertices)->mVertices, 4 * sizeof(GXVERTEX_STD_COLOR));
-        DX7MapVertices(theBuffer + this->mDX7ScreenStates[inScreen]->mVertexBufferPosition, 4, kDX7MapEdge);
+        DX7MapQuad(theBuffer + this->mDX7ScreenStates[inScreen]->mVertexBufferPosition, true);
         theResult = this->UnlockVB(inScreen);
         while (true) {
             if (this->mDX7ScreenStates[inScreen]->mDevice->DrawIndexedPrimitiveVB(GXPT_TRIANGLELIST,
@@ -447,7 +455,7 @@ long DX7Rasterizer::Draw(GERhombus* inRhombus, unsigned long inScreen)
     this->LockVB(4, inScreen, theBuffer);
     memcpy(theBuffer + this->mDX7ScreenStates[inScreen]->mVertexBufferPosition,
            static_cast<DX7StdColorVertexArray*>(theVertices)->mVertices, 4 * sizeof(GXVERTEX_STD_COLOR));
-    DX7MapVertices(theBuffer + this->mDX7ScreenStates[inScreen]->mVertexBufferPosition, 4, kDX7MapEdge);
+    DX7MapQuad(theBuffer + this->mDX7ScreenStates[inScreen]->mVertexBufferPosition, false);
     theResult = this->UnlockVB(inScreen);
     while (true) {
         if (this->mDX7ScreenStates[inScreen]->mDevice->DrawIndexedPrimitiveVB(GXPT_TRIANGLELIST,
