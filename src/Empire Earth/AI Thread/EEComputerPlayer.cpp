@@ -182,10 +182,18 @@ EEComputerPlayer::EEComputerPlayer()
     this->mComputerPlayer = dynamic_cast<EEComputerPlayer*>(this);
 }
 
+// DEVIATION (native mods): forget borrowed player pointers before any manager is torn down.
+// The engine keeps sole ownership of destruction and deallocation.
+EE_OVERRIDABLE(simulation)
+void EEComputerPlayerLeaving(EEPlayer*)
+{
+}
+
 // FUNCTION: EXE 0x42d0bb
 // Destroys the computer player: releases the units queued to kill, deletes its managers and resource centers
 EEComputerPlayer::~EEComputerPlayer()
 {
+    EEComputerPlayerLeaving(this);
     for (long i = this->mUnitsToKill.size() - 1; i >= 0; i--) {
         if (this->mUnitsToKill[i] != NULL)
             this->mUnitsToKill[i]->Dereference();

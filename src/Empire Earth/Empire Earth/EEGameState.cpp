@@ -155,6 +155,14 @@ void EEGameState::Init()
 extern char gEmptyString[];                 // 0x4e5b98 (pooled "")
 extern long gDefaultTerrain;                // EETerrainTable.cpp
 
+// DEVIATION (native mods): a personality may supply its computer slot's initial colour.
+// Keep the shared palette, observers and subsequent lookups independent of slot order.
+EE_OVERRIDABLE(simulation)
+void EEComputerSlotColor(unsigned long inIndex, GEColor& outColor)
+{
+    outColor = EEGetPlayerColor(inIndex);
+}
+
 #ifndef EE_AOC   // Art of Conquest: Empire Earth/Empire Earth/EEGameState.cpp
 // FUNCTION: EE 0x52599b
 // Builds a new game from the options: loads a saved game, scenario or campaign scenario (setting the error
@@ -337,7 +345,13 @@ bool EEGameState::Create(EEGameOptions& inOptions, UWideString& outErrorMessage)
                     theSlot.mTeam = 0;
                 }
             }
-            thePlayer->SetColor(EEGetPlayerColor(theSlot.mColor));
+            if (theSlot.mType == 0) {
+                GEColor theComputerColor;
+                EEComputerSlotColor(theSlot.mColor, theComputerColor);
+                thePlayer->SetColor(theComputerColor);
+            } else {
+                thePlayer->SetColor(EEGetPlayerColor(theSlot.mColor));
+            }
             if (inOptions.mLoadType != 3 && !thePlayer->mObserverMode)
                 thePlayer->SetCivilizationPoints(gWorldTable.GetLongValue(0x4c));
             thePlayer->mMaxStartingCitizens = theSlot.mStartingCitizens;
