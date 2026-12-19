@@ -1,5 +1,9 @@
 # Age of AI handoff
 
+**A2 branch checkpoint · 2026-12-18.** See the [fork handoff](https://github.com/taylorjdawson/OpenEE64/blob/develop/docs/age-of-ai/STATUS.md)
+for current project priorities and the exact paired AI revision. Other rows
+below describe the historical baseline.
+
 **Last evidence review · 2026-12-17** · [Plan and checks](README.md) · [Incidents](../investigations/README.md)
 
 **Next task — A0.** Preserve the tested Stability 1.0.6 source and fixtures
@@ -16,7 +20,7 @@ tests. Keep existing matches on their matching builds.
 |---|---|---|---|
 | [A0 · #1](https://github.com/taylorjdawson/OpenEE64/issues/1) | Ready | — | Reconstruct 1.0.6 and publish the reviewed source and fixture revisions on the fork. Repeat the focused checks. |
 | A1 | Waiting on A0 | — | Rebuild the newer engine with AoC and classic AI. Check the minimap, save round trip and paired control. |
-| [A2 · #2](https://github.com/taylorjdawson/OpenEE64/issues/2) | Ready for inventory | — | List required arm64 symbols and unresolved calls now. Build and test the optional module against A1. |
+| [A2 · #7](https://github.com/taylorjdawson/OpenEE64/issues/7) | Five new arm64 entries checked offline | — | Run the paired module controls and resolve remaining bindings before any game trial. |
 | A3 | Waiting on A1–A2 | — | Prove actual AoC behavior, module ordering and continued play after reload. |
 | [A4 · #3](https://github.com/taylorjdawson/OpenEE64/issues/3) | Ready for test design | — | Define compatibility fields and state comparison now. Verify join, replay and persistence on A3. |
 | A5 | Waiting on A4 | — | Run the release matrix on one candidate and link the results before a release decision. |
@@ -27,6 +31,18 @@ shared engine changes with A1. Keep the existing
 separate and compare its findings against A1 and A4.
 
 ## Evidence at handoff
+
+- **A2 · Engine source 3b705ba6.** Rebuilt the reference at 7ee247d5,
+  then the combined host and native AoC using
+  `python3 tools/xbuild.py game --game ee --target macos-arm64 -j 6 --incremental`.
+  Run `python3 -IB tests/mods/ai_entries.py` to compare all 517 original
+  marks and original host exports, verify the five new dispatch paths
+  and check all 410 AoC chains. Also run each of `gather_credit.py`,
+  `exit_credit.py` and `escape_sort.py` in tests/mods with `--check-target`.
+  These checks passed after correcting the exit test's object filename.
+  The paratrooper and terrain checks passed against the generated AoC
+  sources. Retail data, module loading, gameplay and LAN remain untested.
+
 
 - **A0 · Source check.** All three patches and five external fixture files
   matched the recorded SHA-256 values. A dry run of all three patches against

@@ -48,7 +48,7 @@ def target():
             dict(name=name, kind='simulation', signature=signature, unit=unit[4:])], name
         for suffix in ('', '$base', '$slot'):
             assert '_' + name + suffix in exports, name
-    for obj in [out / 'obj/Empire_Earth__Units__EEUnit.o', out / 'native/Mod/aoc.dylib']:
+    for obj in [out / 'obj/Empire_Earth__Units__EEUnit.cpp.o', out / 'native/Mod/aoc.dylib']:
         imports = subprocess.check_output(['nm', '-uj', obj], text=True).splitlines()
         assert '_' + credit in imports, obj.name
     print('PASS arm64 simulation marks, exports and base/AoC credit imports')
