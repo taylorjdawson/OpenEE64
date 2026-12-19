@@ -46,6 +46,12 @@ with tempfile.TemporaryDirectory() as tmp:
         path = source.resolve().relative_to(root)
         original = subprocess.check_output(['git', 'show', base + ':' + str(path)], cwd=root).decode('latin1')
         text = source.read_text(encoding='latin1')
+        if file == 'EEUIELobbyEvents' and 'if (inForm != NULL)' in text:
+            button = 'inForm->GetControl(kLobbyStartGameButton)->SetDisplayMode(kDisplayModeHidden);'
+            guard = ('// The native random-map test invokes Start without a visible form.\n'
+                     '        if (inForm != NULL)\n            ' + button)
+            assert text.count(guard) == 1
+            text = text.replace(guard, button)
         if file == 'EEASaveGame':
             assert text.count('EESaveDonePop(gUserInterface);') == 1
             assert 'void EESaveDonePop(EEUserInterface* inUI)\n{\n    inUI->CloseForm(NULL);\n}' in text
