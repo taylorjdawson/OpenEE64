@@ -63,6 +63,7 @@
 #include "ee/EEUIEGameSettingsEvents.h"
 #include "ee/EEUIESinglePlayerEvents.h"
 #include "ee/EEUIEMainScreenEvents.h"
+#include "ee/EEModOverride.h"
 #include "ee/EEGameOptions.h"
 #include "ee/EEGameState.h"
 #include "ee/EEModJoin.h"   // DEVIATION (AoC as a mod): the host's settings of a joined game dropped
@@ -110,6 +111,7 @@ long EEUIEMSESinglePlayer::ProcessEvent(UIForm* inForm, UIEntity* inEntity)
 
 // FUNCTION: EXE 0x5e1f8a
 // Starts multiplayer (leaving editor mode) through the external lobby
+EE_OVERRIDABLE(presentation)
 long EEUIEMSEMultiPlayer::ProcessEvent(UIForm* inForm, UIEntity* inEntity)
 {
     EEUIManager* theManager = static_cast<EEUIManager*>(inForm->GetManager());

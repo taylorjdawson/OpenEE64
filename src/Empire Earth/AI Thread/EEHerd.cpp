@@ -54,6 +54,7 @@
 #include "ee/EEUGAttackUnit.h"
 #include "ee/EEUnitVectorItem.h"
 #include "ee/EEHerd.h"
+#include "ee/EEModOverride.h"
 #include "ee/EEUnitCollector.h"
 #include "ee/EEGlobalConstants.h"
 
@@ -700,6 +701,7 @@ bool EEHerd::FollowNearestHerd()
 
 // FUNCTION: EXE 0x4a33bd
 // Updates the herd: grows the young that are due, runs the current state's handler and schedules the next update
+EE_OVERRIDABLE(simulation)
 void EEHerd::Update(unsigned long inTime)
 {
     unsigned long theDelay = 1000;

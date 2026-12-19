@@ -9,6 +9,7 @@
 
 class EEComplexUnit;
 class EEPlayer;
+bool EECanShowCommands(EEPlayer* inPlayer);   // DEVIATION: panel only
 class EEUnit;
 class EEUIFMainGame;
 class EEUIFMGStatusBox;

@@ -12,6 +12,7 @@ class EEGameOptionsPlayer;
 
 class EEServer : public NESynchronousServer {
 public:
+    long ProcessLocalUserInput(NEMessage* inMessage, unsigned char inPlayer) override;   // DEVIATION: inherited slot
     // 0xca90f (argument names are provisional; the SP random map: (UWideString("EEName"), gU5308A0, 0, 0, true, true))
     EEServer(UWideString& inName, unsigned long inNetworkAdapter, unsigned long inCurrentCommunicationsTick, unsigned long inCurrentPhysicsTick, bool inAllowNewConnections, bool inAnnounce);
 #ifdef __clang__

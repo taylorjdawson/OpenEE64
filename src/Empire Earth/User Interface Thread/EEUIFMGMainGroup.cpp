@@ -299,6 +299,13 @@ void EEUIFMGMainGroup::ShowCommandButton(EEPlayer* inPlayer, EEUnit* inUnit, uns
     this->GetOwner()->AddHotKey(theHotKey, 2);
 }
 
+// DEVIATION: both editions ask here about command buttons. The simulation still asks IsHuman directly.
+EE_OVERRIDABLE(presentation)
+bool EECanShowCommands(EEPlayer* inPlayer)
+{
+    return inPlayer->IsHuman();
+}
+
 // FUNCTION: EXE 0x6687db
 // Destroys a status-button hot key event (scalar deleting destructor)
 // (emitted after its first user)
@@ -329,7 +336,7 @@ void EEUIFMGMainGroup::ShowCommands(EEUnit* inUnit)
     EEPlayer* thePlayer = theLocalPlayer->mObserverMode ? NULL : theLocalPlayer;
     if (!inUnit || !theComplex || !theComplex->mIsBuilt || !inUnit->mHitPoints || !theComplex->mIsCommandable ||
         inUnit->mPlayer != thePlayer || this->mOwner->GetControl(kMainGameCancelUIMode)->GetDisplayMode() != kDisplayModeHidden || !thePlayer ||
-        thePlayer->IsHuman() != true)
+        EECanShowCommands(thePlayer) != true)
         return;
     EEUnitClass* theClass = inUnit->mUnitClass;
     EETechTree* theTree = thePlayer->GetTechTree();

@@ -120,6 +120,7 @@ long EEUIESPECivCampaign::ProcessEvent(UIForm* inForm, UIEntity* inEntity)
 
 // FUNCTION: EXE 0x5e8b44
 // Opens the single-player saved-game load screen
+EE_OVERRIDABLE(presentation)
 long EEUIESPELoadGame::ProcessEvent(UIForm* inForm, UIEntity* inEntity)
 {
     gUIManager->Push(inForm->GetManager()->GetFormByID(kFormSinglePlayerLoadGame));
@@ -142,6 +143,7 @@ long EEUIESPEMainMenu::ProcessEvent(UIForm* inForm, UIEntity* inEntity)
 // FUNCTION: EXE 0x5e8b86
 // Starts a random-map game: you against one computer in the lobby, slots 2-15 closed, on a new local server
 // (an empty name uses the default Human name; an invalid name shows a message and does nothing)
+EE_OVERRIDABLE(presentation)
 long EEUIESPERandomMap::ProcessEvent(UIForm* inForm, UIEntity* inEntity)
 {
     UWideString theName;

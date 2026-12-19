@@ -1290,6 +1290,7 @@ GERectangle EEUIFScenarioEditor::GetWindowViewRectangle() const
 
 // FUNCTION: EXE 0x59f501
 // Draws the full-view background or the bottom panel, then the current tab group; returns the full view's result
+EE_OVERRIDABLE(presentation)
 long EEUIFScenarioEditor::DrawBackground(const GERectangle& inRectangle)
 {
     GERectangle theClip;

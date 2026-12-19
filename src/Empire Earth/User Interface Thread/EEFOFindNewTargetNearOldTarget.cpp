@@ -5460,6 +5460,14 @@ long EEGetPlayerUnitsOfType(long inUnitType, long inPlayer, std::vector<EEUnit*>
     return theCount;
 }
 
+// DEVIATION: the expansion's energy wall updates both store this height. Link points and bits are saved.
+EE_OVERRIDABLE(simulation)
+void EEPlaceWallLink(GE3DPoint& ioPoint, const GE3DPoint& inPosition, float inHeight, unsigned long& ioSegments,
+                     long inIndex, long inX, long inY, unsigned long inOwner)
+{
+    ioPoint.SetZ(inHeight + inPosition.GetZ());
+}
+
 // FUNCTION: EXE 0x64c3df
 // Collects the units on a tile; their number
 long EEGetUnitsOnTile(long inX, long inY, std::vector<EEUnit*>& outUnits)

@@ -1825,6 +1825,7 @@ long EEUIEMSETestButton::ProcessEvent(class UIForm *,class UIEntity *)
 
 // ICF-FOLDED: EXE 0x67cf38
 // (no address of its own: folded into the shared `xor eax, eax; ret` body the vtable slot points at)
+EE_OVERRIDABLE(presentation)
 long EEUIESPELearningScenarios::ProcessEvent(class UIForm *,class UIEntity *)
 {
     return 0;

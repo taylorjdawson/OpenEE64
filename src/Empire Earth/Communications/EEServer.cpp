@@ -49,6 +49,7 @@
 #include "ee/EEGameSound.h"
 #include "ee/EEPhysics.h"
 #include "ee/EEServer.h"
+#include "ee/EEModOverride.h"
 #include "ee/EEStringIDs.h"
 #include "ee/EEModJoin.h"   // DEVIATION (AoC as a mod): the settings of a game joined before forgotten
 #include "ee/EEModJoinTransfer.h"   // DEVIATION (mods' synced files): the join package for our players
@@ -1287,4 +1288,11 @@ bool EEServer::IsClient()
 bool EEServer::IsServer()
 {
     return true;
+}
+
+// DEVIATION: expose the game's inherited input slot. Ownership, throttling and the result stay with the network engine.
+EE_OVERRIDABLE(simulation)
+long EEServer::ProcessLocalUserInput(NEMessage* inMessage, unsigned char inPlayer)
+{
+    return NESynchronousServer::ProcessLocalUserInput(inMessage, inPlayer);
 }

@@ -10,6 +10,8 @@
 
 class EEGraphicObject;
 
+void EEPlaceWallLink(GE3DPoint& ioPoint, const GE3DPoint& inPosition, float inHeight, unsigned long& ioSegments,
+                     long inIndex, long inX, long inY, unsigned long inOwner);   // DEVIATION: host entry
 // 0x24c3df (cdecl; also declared locally by EECPWallManager.cpp): the units on tile (inX, inY) (provisional name)
 long EEGetUnitsOnTile(long inX, long inY, std::vector<EEUnit*>& outUnits);  // returns their count (eax from 0x24c433)
 // 0x103ac8 (cdecl, in EEEffect.cpp's range; MISSING there): a textured ground strip from inFrom to inTo of width inWidth
