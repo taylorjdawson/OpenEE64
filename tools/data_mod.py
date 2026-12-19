@@ -2,7 +2,10 @@
 in syntax B as the game's own reader takes it (src/Empire Earth/Mods/EEModScript.cpp), and the proof that the changes
 give that game's tables.
 
-  python -I tools/data_mod.py make OUT [--data DIR | --game DIR --base DIR]
+  python -I tools/data_mod.py make OUT [--data DIR | --game DIR --base DIR [--aoc-data-order]]
+        --aoc-data-order: build from the two installs with Art of Conquest's archive before Empire Earth's loose
+        files. A merged tree has already discarded shadowed files, so cannot supply this option. Loose patch
+        database tables remain excluded in either order (open_data.INSTALL_SKIP).
         First the mod's files besides its script (make_files): OUT/Data/Db's tables no kind is for (dbcivpowers,
         which the mod's native module reads), OUT/Strings/<language>.txt (its strings by key, tools/lang_strings.py
         --keyed) and OUT/Data's files of Art of Conquest that are not Empire Earth's (models, textures, sounds, maps,
@@ -3129,7 +3132,14 @@ def file_places(a):
     if not a.data and install_sources(a.game, a.base) is not None:
         import sources
         dirs = sources.game_dirs(a.game, a.base)
-        return open_data.places(a.game, a.base)[1], open_data.places(dirs[1], dirs[1])[1], 'the installs'
+        places = open_data.places(a.game, a.base)[1]
+        source = 'the installs'
+        if getattr(a, 'aoc_data_order', False):
+            # Stable by root: each install's loose files still beat its archive. The mod's own Data folder
+            # takes precedence in the game. No change to mod priority or to a running peer's data path.
+            places.sort(key=lambda p: (p.folder or p.archive.parent).parent != dirs[0])
+            source = 'the installs (Art of Conquest first)'
+        return places, open_data.places(dirs[1], dirs[1])[1], source
     d = data_dir(a.data)
     return ([open_data.Place('%s\\Data' % TREES['aoc'], folder=d / TREES['aoc'] / 'Data')],
             [open_data.Place('%s\\Data' % TREES['ee'], folder=d / TREES['ee'] / 'Data')], 'the binary trees in %s' % d)
@@ -3545,8 +3555,12 @@ def main():
     ap.add_argument('--base', help="Empire Earth's install")
     ap.add_argument('--language', type=lambda s: int(s, 16), metavar='ID',
                     help="the installs' language (a Windows language id in hex: 0419; default the Language.dll's own)")
+    ap.add_argument('--aoc-data-order', action='store_true',
+                    help="make from both installs, preferring Art of Conquest's archive to base loose files")
     ap.add_argument('--negative', action='store_true', help='check: also break the file nine ways')
     a = ap.parse_args()
+    if a.aoc_data_order and (a.command != 'make' or a.data or install_sources(a.game, a.base) is None):
+        ap.error('--aoc-data-order needs make with both installs, before their files are merged')
     out = pathlib.Path(a.out).resolve()
     if out.is_relative_to(ROOT) and not out.is_relative_to(ROOT / 'build'):
         fail('%s is inside the repository: what is made from the installs goes under build/ or outside it' % out)
