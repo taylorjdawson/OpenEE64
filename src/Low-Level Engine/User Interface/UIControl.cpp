@@ -620,3 +620,13 @@ bool UIControl::UpKeyPressed()
 // TEMPLATE: LLE 0x10065ee9
 // TEMPLATE: LLE 0x10065f14
 // TEMPLATE: LLE 0x10065f28
+
+// DEVIATION: require the pane-aware host symbol when a mod uses this
+// layout. An inline write could instead touch an older control's fields.
+void UIControl::SetPaneClip(const UIPaneClip& clip)
+{
+    if (!(this->mPaneClip == clip)) {
+        this->mPaneClip = clip;
+        this->SetDirty(true);
+    }
+}

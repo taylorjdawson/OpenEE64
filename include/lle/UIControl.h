@@ -70,13 +70,7 @@ public:
     }
     void GetBgColor(GEColor& outColor) const { this->mBgRhombus.GetColorPerVertex(outColor, outColor, outColor, outColor); }
     const GERectangle& GetBgRectangle() const { return this->mBgRhombus.GetRectangle(); }
-    void SetPaneClip(const UIPaneClip& clip)
-    {
-        if (!(this->mPaneClip == clip)) {
-            this->mPaneClip = clip;
-            this->SetDirty(true);
-        }
-    }
+    void SetPaneClip(const UIPaneClip& clip);
     const UIPaneClip& GetCopiedPaneClip() const { return this->mCopiedPaneClip; }
     const GERectangle& GetCopiedDrawRectangle() const { return this->mCopiedDrawRectangle; }
     unsigned long GetDisplayMode() const { return this->mDisplayMode; }
