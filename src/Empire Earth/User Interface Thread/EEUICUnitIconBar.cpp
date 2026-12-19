@@ -2,6 +2,7 @@
 // EEUICUnitIconBar). The main game form's selected-units icon bar: 0x259f7f..0x25b2ce (ctor, ??_G, dtor, the members,
 // the message ctors after their first users, vector<EEButtonObject*>::push_back last; EEUICSelectUnits ends at
 // 0x259f7f, EEUICWonNet* follows). Unit flags: the exe module set.
+#include "ee/EEModOverride.h"
 #include <windows.h>
 #include <mbstring.h>
 #include <algorithm>
@@ -424,6 +425,7 @@ long EEUICUnitIconBar::DrawPolygons()
 // DEVIATION: not in the original (DEVIATIONS.md, "The icon bar's cards"). Draws each card's number, when it has one,
 // at the card's top left as a command button draws its queue count (EEUIFMGStatusButton::DrawTextA), clipped to the
 // part of the card the next one leaves
+EE_OVERRIDABLE(presentation)
 long EEUICUnitIconBar::DrawTextA()
 {
     float theStep = this->mCopiedIconRectangle.GetWidth() * this->mCopiedSpacing + 1.0f;
@@ -517,6 +519,7 @@ void EEUICUnitIconBar::GetUnitIDs(unsigned long inType, std::vector<long>& outID
 // unloads a cargo unit, or scrambles an idle aircraft from an airbase
 // DEVIATION (AoC as a mod): Art of Conquest's text, in both games (Empire Earth.exe 0x6443eb)
 // NEAR: inline budget (the original expands EEMSelectUnit/EEMImmediateCargoUnload with EEMessage's ctor refused; ours refuses EEMSelectUnit) and a 4-byte smaller frame
+EE_OVERRIDABLE(simulation)
 long EEUICUnitIconBar::MouseLButtonUp()
 {
     std::vector<long> theIDs;
@@ -610,6 +613,7 @@ long EEUICUnitIconBar::MouseLButtonDown()
 
 // FUNCTION: EXE 0x65ae44
 // On a right click on an icon, removes the unit from the selection, or unloads a cargo unit
+EE_OVERRIDABLE(simulation)
 long EEUICUnitIconBar::MouseRButtonUp()
 {
     if (this->GetRectangle().Contains(this->GetMouseLocation())) {
@@ -671,6 +675,7 @@ long EEUICUnitIconBar::MouseMove(const GE2DPoint& inLocation)
 // FUNCTION: EXE 0x65b010
 // Refills the bar from the selection (or the single selected transport's cargo): icons, health and spacing
 // NEAR: the original calls mCargo.size() out of line (inline budget) and keeps the group in edi, the first unit in ebx
+EE_OVERRIDABLE(presentation)
 void EEUICUnitIconBar::Update()
 {
     EESelectedGroup* theGroup = gWorld.GetCurrentPlayer()->mSelectedGroup;

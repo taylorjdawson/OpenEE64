@@ -653,6 +653,7 @@ long RTSMap::Load(unsigned long inMajorVersion, unsigned long inMinorVersion, FS
 // FUNCTION: EXE 0x523389
 // Raises or smooths the terrain of a rectangle, spreads its edges, recomputes normals and shorelines and
 // returns the changed rectangle through the in/out bounds
+EE_OVERRIDABLE(simulation)
 void RTSMap::Raise(long* ioLeft, long* ioRight, long* ioTop, long* ioBottom, float inHeight, float inSlope,
                    float inEdgeHeight, float inEdgeSlope, bool inRaise)
 {

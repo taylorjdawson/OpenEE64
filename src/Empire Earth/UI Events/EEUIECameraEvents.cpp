@@ -1,6 +1,7 @@
 // C:\EEX\Empire Earth\UI Events\EEUIECameraEvents.cpp (file name inferred: no __FILE__; the draft header's name).
 // The mouse-move switch and the free-camera revolve/rotate events: 0x1e6711..0x1e688c (their ??_G are emitted by
 // their creator 0x19de39.. elsewhere). Unit flags: the exe module set.
+#include "ee/EEModOverride.h"
 #include <windows.h>
 #include <mbstring.h>
 #include <algorithm>
@@ -57,6 +58,7 @@
 
 // FUNCTION: EXE 0x5e6711
 // Freezes the game mouse while the camera is in free mode (mode 2)
+EE_OVERRIDABLE(presentation)
 long EEUIEDisableMouseMove::ProcessEvent(UIForm* inForm, UIEntity* inEntity)
 {
     if (gWorld.mCameraControl.mMode == 2)
@@ -89,8 +91,13 @@ long EEUIERevolveCamera::ProcessEvent(UIForm* inForm, UIEntity* inEntity)
     return kErrorOK;
 }
 
+// DEVIATION: isolate rotation from the separate revolve command.
+bool EEAllowCameraRotation();
+void EEFreeCameraTurn(EECameraControl* inCamera, const GE3DPoint& inAngles);
+
 // FUNCTION: EXE 0x5e67dd
 // Rotates the free camera by the mouse movement (half a degree per unit, inverted at zoom 0) if free camera is on
+EE_OVERRIDABLE(presentation)
 long EEUIERotateCamera::ProcessEvent(UIForm* inForm, UIEntity* inEntity)
 {
     GETransformation theTransformation;
@@ -104,7 +111,19 @@ long EEUIERotateCamera::ProcessEvent(UIForm* inForm, UIEntity* inEntity)
         theXAngle = -theXAngle;
         theYAngle = -theYAngle;
     }
-    if (gWorld.mCameraControl.mMode == 2 && gFreeCamera)
-        gWorld.mCameraControl.Rotate(GE3DPoint(theXAngle, theYAngle, 0.0f));
+    if (gWorld.mCameraControl.mMode == 2 && EEAllowCameraRotation())
+        EEFreeCameraTurn(&gWorld.mCameraControl, GE3DPoint(theXAngle, theYAngle, 0.0f));
     return kErrorOK;
+}
+
+EE_OVERRIDABLE(presentation)
+bool EEAllowCameraRotation()
+{
+    return gFreeCamera;
+}
+
+EE_OVERRIDABLE(presentation)
+void EEFreeCameraTurn(EECameraControl* inCamera, const GE3DPoint& inAngles)
+{
+    inCamera->Rotate(inAngles);
 }

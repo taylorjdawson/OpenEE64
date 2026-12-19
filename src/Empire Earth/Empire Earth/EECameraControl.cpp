@@ -249,6 +249,11 @@ long EECameraControl::AddKey(const EECameraKey& inKey)
     return 5;
 }
 
+// DEVIATION: isolate the editor's distance, eye floor and terrain samples from fog and cinematic state.
+bool EEUseFreeCameraRange();
+bool EEUseFreeCameraFloor();
+float EECameraEyeHeight(GETerrainMesh* inMesh, float inX, float inY);
+
 // FUNCTION: EXE 0x527804
 // Keeps a camera transformation above the terrain at its position and one front clipping distance ahead of it
 // port: theMinimum is a double: the original keeps it on the x87 stack, unrounded
@@ -263,7 +268,7 @@ void EECameraControl::ClampHeight(GETransformation& ioTransformation)
     unsigned long theY = UMFloorUnsigned(thePosition.GetY());
     float theZ = thePosition.GetZ();
     if (theMesh.GetIsValidTile(theX, theY)) {
-        float theHeight = theMesh.GetMeshZ(thePosition.GetX(), thePosition.GetY()) + theMinimum;
+        float theHeight = EECameraEyeHeight(&theMesh, thePosition.GetX(), thePosition.GetY()) + theMinimum;
         if (theHeight > theZ)
             theZ = theHeight;
     } else if (thePosition.GetZ() < theMinimum)
@@ -273,11 +278,11 @@ void EECameraControl::ClampHeight(GETransformation& ioTransformation)
     theX = UMFloorUnsigned(thePosition.GetX());
     theY = UMFloorUnsigned(thePosition.GetY());
     if (theMesh.GetIsValidTile(theX, theY)) {
-        float theHeight = theMesh.GetMeshZ(thePosition.GetX(), thePosition.GetY());
+        float theHeight = EECameraEyeHeight(&theMesh, thePosition.GetX(), thePosition.GetY());
         if (theHeight > theZ)
             theZ = theHeight + theMinimum;
     }
-    if (this->mUnitA == NULL && this->mUnitB == NULL && !gFreeCamera && !this->mLocked && theZ < kCameraMinimumHeight)
+    if (this->mUnitA == NULL && this->mUnitB == NULL && !EEUseFreeCameraFloor() && !this->mLocked && theZ < kCameraMinimumHeight)
         theZ = kCameraMinimumHeight;
     ioTransformation.SetZ(theZ);
 }
@@ -317,11 +322,11 @@ void EECameraControl::SetClippingDistances()
             theFront = kCameraFrontMinimum;
         if (theFront >= theRear && theFront != theRear)
             theFront = theRear;
-        if (gFreeCamera)
+        if (EEUseFreeCameraRange())
             theFront = kCameraFrontMinimum;
         gViewport.SetFrontClippingDistance(theFront);
         // DEVIATION: Max Zoom, and a mod's view distance (ee/EEModCamera.h) (was kCameraRearNormal)
-        if (this->mMode != 3 && !gFreeCamera && !gFarRearClipping)
+        if (this->mMode != 3 && !EEUseFreeCameraRange() && !gFarRearClipping)
             theRear = EEGetCameraRange(kCameraRangeRear) * EECameraZoomOutScale(this->mMode);
         else
             theRear = kCameraRearFree;
@@ -714,11 +719,11 @@ void EECameraControl::MoveTo(EEUnit* inUnitA, GE3DPoint inLocationA, bool inFlag
             theZoom = 0.0f;
         float theFar;
         // DEVIATION: Max Zoom (was kCameraZoomDistance)
-        if (this->mMode != 3 && !gFreeCamera && !gFarRearClipping)
+        if (this->mMode != 3 && !EEUseFreeCameraRange() && !gFarRearClipping)
             theFar = EEGetCameraRange(kCameraRangeEye) * EECameraZoomOutScale(this->mMode);
         else
             theFar = kCameraZoomDistanceFree;
-        if (this->mMode != 3 && !gFreeCamera)
+        if (this->mMode != 3 && !EEUseFreeCameraRange())
             theHeight = kCameraZoomHeight;
         else
             theHeight = kCameraZoomHeightFree;
@@ -737,7 +742,7 @@ void EECameraControl::MoveTo(EEUnit* inUnitA, GE3DPoint inLocationA, bool inFlag
                 this->mUnitA = theUnitA;
             }
             this->GetUnitPoint(theUnitA, theKey.mFocus);
-            if (this->mMode == 3 || gFreeCamera)
+            if (this->mMode == 3 || EEUseFreeCameraRange())
                 theKey.mFocus.SetZ(theKey.mFocus.GetZ() + theKey.mOffset.GetY() * kCameraFollowRise);
         }
     } else {
@@ -781,7 +786,7 @@ void EECameraControl::MoveTo(EEUnit* inUnitA, GE3DPoint inLocationA, bool inFlag
             if (inLocationA.GetX() != -10000.0f && inLocationB.GetX() != -10000.0f) {
                 if (this->mMode == 2 || inZoom < -1.0f)
                     goto theDone;
-                if (this->mMode == 3 || gFreeCamera)
+                if (this->mMode == 3 || EEUseFreeCameraRange())
                     theKey.mFocus.SetZ(theKey.mFocus.GetZ() + theKey.mOffset.GetY() * kCameraFollowRise);
                 this->mZoom = inZoom;
                 float thePitch = this->GetViewPitch(inZoom);   // DEVIATION: a mod's camera pitch (was GetPitch)
@@ -1101,7 +1106,7 @@ void EECameraControl::SetLocation(const GE3DPoint& inLocation, bool inIsImmediat
     if (!gOrthographicView && inFollowTerrain) {
         if (theMesh.GetIsValidTile(theX, theY)) {
             theLocation.SetZ(theMesh.GetMeshZ(theLocation.GetX(), theLocation.GetY()) + theMinimum);
-            if (theLocation.GetZ() < 0.0f && !gFreeCamera)
+            if (theLocation.GetZ() < 0.0f && !EEUseFreeCameraRange())
                 theLocation.SetZ(theMinimum);
 
         } else {
@@ -1294,4 +1299,22 @@ void EECameraControl::SetZoom(float inZoom)
 bool EEIsSeen(EEUnit* inUnit)
 {
     return EEIsSeenBy(inUnit, gWorld.GetCurrentPlayer(), true);
+}
+
+EE_OVERRIDABLE(presentation)
+bool EEUseFreeCameraRange()
+{
+    return gFreeCamera;
+}
+
+EE_OVERRIDABLE(presentation)
+bool EEUseFreeCameraFloor()
+{
+    return gFreeCamera;
+}
+
+EE_OVERRIDABLE(presentation)
+float EECameraEyeHeight(GETerrainMesh* inMesh, float inX, float inY)
+{
+    return inMesh->GetMeshZ(inX, inY);
 }

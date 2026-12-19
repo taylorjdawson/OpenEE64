@@ -162,6 +162,7 @@ long EEUIENewPlayer::ProcessEvent(UIForm* inForm, UIEntity* inEntity)
 
 // FUNCTION: EXE 0x59cc5e
 // Turns the camera back to the editor's home rotation (45 degree yaw, 35 degree downward pitch) (Home key)
+EE_OVERRIDABLE(presentation)
 long EEUIEReturnToHomeRotation::ProcessEvent(UIForm* inForm, UIEntity* inEntity)
 {
     GETransformation theTransformation;
@@ -1390,9 +1391,13 @@ void EEUIFScenarioEditor::PostLoadEvent(UReferenceCounter* inObject)
     this->mLoadThread->Post40B(inObject);
 }
 
+// DEVIATION: a native module may choose the initial view without changing the editor's fog rules.
+long EEEditorOpeningMode();
+
 // FUNCTION: EXE 0x59f794
 // Opens the editor: editor camera, backgrounds, paused music and ambient sound, editor game view and mini map,
 // enters the current tab; posts the exit action if a save asked to exit afterwards
+EE_OVERRIDABLE(simulation)
 void EEUIFScenarioEditor::Open()
 {
     GETransformation theTransformation;
@@ -1407,7 +1412,7 @@ void EEUIFScenarioEditor::Open()
     theDescription.mCreateMIPMaps = true;
     this->mIsSwitching = true;
     this->mIsSuspended = false;
-    gWorld.mCameraControl.SetMode(2);
+    gWorld.mCameraControl.SetMode(EEEditorOpeningMode());
     gWorld.RefreshUnits();
     gSightUpdatesEnabled = false;
     theTransformation.SetOrientationYPR(0.7853981852531433f, -0.6108652353286743f, 0.0f);
@@ -2332,4 +2337,10 @@ long EESEEModHotKey::ProcessEvent(UIForm* inForm, UIEntity* inEntity)
     for (size_t i = 0; i < this->mEvents.size(); i++)
         this->mEvents[i]->ProcessEvent(inForm, inEntity);
     return kErrorOK;
+}
+
+EE_OVERRIDABLE(presentation)
+long EEEditorOpeningMode()
+{
+    return 2;
 }
