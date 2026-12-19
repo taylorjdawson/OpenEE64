@@ -60,6 +60,7 @@
 #include "ee/EECPILocation.h"
 #include "ee/EEDeleteVectorContents.h"
 #include "ee/EECPIntelligence.h"
+#include "ee/EEModOverride.h"
 
 // The orders of GetTargets' (unit, score) list (sort/unique COMDATs 0x82b7a/0x82c3a/0x82ca6; empty predicates: they
 // get a dword of garbage). Their operator()s are out of line: 0x83e53 and 0x83491 here, the score order's ICF-folded
@@ -164,6 +165,14 @@ void EECPIntelligencePlayerFile::AddToArmies(EEComplexUnit* inUnit)
     }
 }
 
+// DEVIATION (Age of AI): a mod can restrict the file to units the observer knows.
+// Visit even a dead head so the mod can discard the initial bounds before any counts.
+EE_OVERRIDABLE(ai)
+bool EECPIntelligencePlayerFile::CountUnit(EEComputerPlayer*, EEUnit* inUnit, bool)
+{
+    return inUnit->mHitPoints > 0;
+}
+
 // FUNCTION: EXE 0x480f9b
 // Every 30 s (or when forced) recounts the player's living units by family, type and domain, their bounds,
 // attack, gathered resources, wonder-victory progress and weighted strength; rebuilds armies if asked
@@ -193,9 +202,11 @@ void EECPIntelligencePlayerFile::Update(EEComputerPlayer* inPlayer, bool inForce
         this->mBounds.mTop = theUnit->mTileY;
         this->mBounds.mBottom = theUnit->mTileY;
     }
+    bool theFirst = true;
     while (theUnit != NULL) {
         theNext = static_cast<EEUnit*>(theUnit->mNext);
-        if (theUnit->mHitPoints > 0) {
+        if (this->CountUnit(inPlayer, theUnit, theFirst)) {
+            theFirst = false;
             this->AddUnitClass(theUnit);
             this->mTotalAttack += (long)theUnit->mStats->mAttack;
             theComplex = theUnit->mComplexUnit;
