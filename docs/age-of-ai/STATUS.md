@@ -21,12 +21,13 @@ remain unverified for the separate AI candidate.
 | A3 · AoC behavior | AoC-first activation and early economy verified locally | Exercise transport, attacks, epochs and recovery after reload. |
 | [A4 · #3](https://github.com/taylorjdawson/OpenEE64/issues/3) | [Two-Mac protocol](https://github.com/taylorjdawson/OpenEE64/blob/6f5103f1f16a71d5d50e34fd45cd3ec7e93c9490/docs/age-of-ai/MULTIPLAYER.md) and [fixed trial](https://github.com/taylorjdawson/OpenEE64/blob/6bfde00df17f8ea7fa4ad3d1081b18a125909f4f/docs/age-of-ai/SYNC_OBSERVERS.md) | Independently pin content, settings, override order and builds before the PT 0–15 trial. Observer code is separate from 1.0.7. |
 | [Diagnostics · #4](https://github.com/taylorjdawson/OpenEE64/issues/4) | [Local launcher and instructions](https://github.com/taylorjdawson/OpenEE64/blob/d7593628fe92b0d88f5abd11466957158845258e/tools/macos107/Readme.txt) | Check paired coverage, long games and frame, tick and input latency with recording on and off. Keep uploads disabled. |
-| [Local multiplayer · #8](https://github.com/taylorjdawson/OpenEE64/issues/8) | [Two-peer test harness](#single-mac-multiplayer) | Verify classic and Age of AI separately before the two-Mac run. |
+| [Local multiplayer · #8](https://github.com/taylorjdawson/OpenEE64/issues/8) | [Two-peer test harness](#single-mac-multiplayer) | Both openings passed. Test on two Macs next. |
 | A5 · release | Waiting on A4 | Run the full matrix on one pinned candidate. |
 
 ## Single-Mac multiplayer
 
-Use the [run guide and engine source](https://github.com/taylorjdawson/OpenEE64/blob/4bb0879438d601f459425dba524914305ee55646/docs/LOCAL_MP.md)
+Use the [run guide](https://github.com/taylorjdawson/OpenEE64/blob/50993e5c8c83cc27f6c84570ab51fbbcdaf37c93/docs/LOCAL_MP.md)
+and [tested engine](https://github.com/taylorjdawson/OpenEE64/tree/4bb0879438d601f459425dba524914305ee55646)
 on `codex/mp-local` with the same [AI source](https://github.com/taylorjdawson/Empire-Earth-Age-of-AI/tree/fc6ca175f4ee8845afb3dc0efc2f57e74cca75b2).
 This is a test branch. Keep pair.json and the installed single-player app
 unchanged. Reserve one idle Mac via #5 for one coordinator and its two
@@ -47,10 +48,27 @@ The terrain and paratrooper checks also passed. Signed peer staging
 passed for both profiles after excluding two converter logs before signing.
 The optional build-time retail table checks had no source tables.
 
-The player session occupied the Mac. The first live host/join/start, sync
-capture and host file transfer remain open. Run the classic control first,
-then Age of AI with the same seed and tick limit. Preserve the main menu
-multiplayer guard. Local direct IP does not establish two-Mac LAN results.
+**Live results · 2026-12-19.** Engine `4bb0879` and AI `fc6ca175` ran
+on one Apple Silicon Mac. Each direct-IP match used seed 106, two idle
+human slots, two computers, a 45-second phase timeout and fresh profiles.
+Use separate 32-port blocks for back-to-back trials. The first AI preflight
+refused a busy port in the classic block before either game started.
+A fresh output with `--port 43100` succeeded.
+
+| Match | Port base | Matching host and client ticks | Evidence |
+|---|---|---|---|
+| Classic AoC | 43000 | 400/400 | Both peers activated 410 AoC overrides. |
+| AoC with Age of AI | 43100 | 400/400 | Both activated 410 AoC and 286 AI overrides. The client used all 11 host files (188,764 bytes). Both peers recorded AI takeover and economy updates for slots 3 and 4. |
+| Age of AI repeat | 43200 | 1,600/1,600 | About two game minutes. Each peer recorded 11 economy updates for each computer. |
+
+All six sampled fields also matched across the two AI runs for the first
+400 ticks on each side. To repeat this check, compare columns 1–6 of the
+two host sync logs for ticks 0–399, then do the same for the clients.
+Compare the full host and client logs within each match separately.
+The independent comparison after shutdown checked all six sampled fields
+from tick zero. Server lead differed as expected and is timing evidence.
+The direct-IP test leaves the multiplayer menu guard unchanged. It does
+not cover two-Mac LAN, human orders, long games or save and reload.
 
 ## Coordination
 

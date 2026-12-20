@@ -4,7 +4,9 @@
 
 **Local single-player checkpoint, 2026-12-19.** Two seeded openings
 verified that both computers ran Age of AI with Art of Conquest.
-Multiplayer remains unverified. [Classic 1.0.7](BUILD_107.md)
+A separate [single-Mac multiplayer build](STATUS.md#single-mac-multiplayer)
+passed short direct-IP matches. Two-Mac LAN remains unverified.
+[Classic 1.0.7](BUILD_107.md)
 remains separate with the original AI.
 
 | Repository | Responsibility | Starting point |
