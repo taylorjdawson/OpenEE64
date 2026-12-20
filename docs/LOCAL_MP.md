@@ -58,8 +58,15 @@ Start with classic AoC, then use a fresh output for Age of AI.
 
 ```sh
 "$PY" -IB tools/harness/mac_mp.py --app "$APP" --out "$RUN/classic" --ticks 400 &&
-"$PY" -IB tools/harness/mac_mp.py --app "$APP" --out "$RUN/ai" --ai --ticks 400
+"$PY" -IB tools/harness/mac_mp.py --app "$APP" --out "$RUN/ai" --ai --ticks 400 --port 43100
 ```
+
+Use distinct, non-overlapping blocks for consecutive runs. A port can
+remain unavailable after the previous pair has exited. If preflight reports
+`loopback-port-unavailable`, keep the failed output, confirm the machine
+is idle, and retry with a fresh directory and a different block. Keep the
+port checks enabled. To repeat the AI test for longer, use a new output
+with `--ai --ticks 1600 --port 43200`.
 
 The coordinator stages two verified app copies, separate writable game data,
 homes, temporary directories, working directories and windowed profiles.
