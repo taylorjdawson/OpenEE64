@@ -3,7 +3,9 @@
 **Local multiplayer · [#8](https://github.com/taylorjdawson/OpenEE64/issues/8).**
 Classic and Age of AI each passed 400/400 sampled ticks in real local
 matches on engine `4bb0879`, AI `fc6ca175`, seed 106 and two computers.
-The client used all 11 AI files from the host. See the [run guide](../LOCAL_MP.md)
+The classic client and the longer AI repeat client crashed during
+shutdown. The harness did not check their exit statuses.
+The AI client used all 11 AI files from the host. See the [run guide](../LOCAL_MP.md)
 and [full results](https://github.com/taylorjdawson/OpenEE64/blob/develop/docs/age-of-ai/STATUS.md#single-mac-multiplayer).
 Reserve one idle Mac for the entire pair. Keep the single-player source
 pins separate. Two-Mac LAN and coordinated reload remain open.

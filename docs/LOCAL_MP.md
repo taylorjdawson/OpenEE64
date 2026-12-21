@@ -96,6 +96,11 @@ evidence never arrived. Inspect each peer's out/ui/ui-state.txt, out/game.log
 and data/Mods/mods.log locally. Do not upload logs, samples, settings, paths,
 saves, player data, binaries or bundles. Share aggregate results only.
 
+**Check shutdown separately.** The driver at `4bb0879` ignores the child
+exit status during cleanup. The classic and longer AI clients crashed
+after their last recorded ticks. A PASS from that driver establishes
+the checks below only. See [the corrected results](https://github.com/taylorjdawson/OpenEE64/blob/develop/docs/age-of-ai/STATUS.md#single-mac-multiplayer).
+
 PASS requires two live, advancing peers with the expected local slots and
 computer roster, matching mod checksum, native activation (410 AoC overrides,
 plus 286 with AI), transport evidence, and a complete comparison after shutdown.
