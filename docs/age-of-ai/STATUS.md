@@ -21,7 +21,7 @@ remain unverified for the separate AI candidate.
 | A3 · AoC behavior | AoC-first activation and early economy verified locally | Exercise transport, attacks, epochs and recovery after reload. |
 | [A4 · #3](https://github.com/taylorjdawson/OpenEE64/issues/3) | [Two-Mac protocol](https://github.com/taylorjdawson/OpenEE64/blob/6f5103f1f16a71d5d50e34fd45cd3ec7e93c9490/docs/age-of-ai/MULTIPLAYER.md) and [fixed trial](https://github.com/taylorjdawson/OpenEE64/blob/6bfde00df17f8ea7fa4ad3d1081b18a125909f4f/docs/age-of-ai/SYNC_OBSERVERS.md) | Independently pin content, settings, override order and builds before the PT 0–15 trial. Observer code is separate from 1.0.7. |
 | [Diagnostics · #4](https://github.com/taylorjdawson/OpenEE64/issues/4) | [Local launcher and instructions](https://github.com/taylorjdawson/OpenEE64/blob/d7593628fe92b0d88f5abd11466957158845258e/tools/macos107/Readme.txt) | Check paired coverage, long games and frame, tick and input latency with recording on and off. Keep uploads disabled. |
-| [Local multiplayer · #8](https://github.com/taylorjdawson/OpenEE64/issues/8) | [Two-peer test harness](#single-mac-multiplayer) | Both openings passed. Test on two Macs next. |
+| [Local multiplayer · #8](https://github.com/taylorjdawson/OpenEE64/issues/8) | [Two-peer test harness](#single-mac-multiplayer) | Tick checks passed. Investigate client shutdown crashes and check both exit codes. |
 | A5 · release | Waiting on A4 | Run the full matrix on one pinned candidate. |
 
 ## Single-Mac multiplayer
@@ -60,6 +60,22 @@ A fresh output with `--port 43100` succeeded.
 | Classic AoC | 43000 | 400/400 | Both peers activated 410 AoC overrides. |
 | AoC with Age of AI | 43100 | 400/400 | Both activated 410 AoC and 286 AI overrides. The client used all 11 host files (188,764 bytes). Both peers recorded AI takeover and economy updates for slots 3 and 4. |
 | Age of AI repeat | 43200 | 1,600/1,600 | About two game minutes. Each peer recorded 11 economy updates for each computer. |
+
+**Correction · 2026-12-21.** The table measures synchronization only.
+The classic client and the 1,600-tick AI client both crashed during
+shutdown after completing their captures. Both reports match the test
+executable and the corresponding client runs. Both main threads were
+shutting down while the socket polling thread faulted in `PlatEventSet`
+called from `PollThread`. A late notification during teardown is plausible.
+The exact cause and whether it also affects ordinary exits are unknown.
+No matching report was found for the short AI trial. Its clean exit
+cannot be confirmed from the saved summary.
+
+In `4bb0879`, `Peer.stop()` waits for each child but ignores the exit
+status, so a final tick comparison can return PASS after a crash.
+Record both peer exit outcomes separately, reject crashes and forced
+kills, and repeat the three trials above. Compare normal in-game quit
+with harness termination. Keep reports and logs private.
 
 All six sampled fields also matched across the two AI runs for the first
 400 ticks on each side. To repeat this check, compare columns 1–6 of the
